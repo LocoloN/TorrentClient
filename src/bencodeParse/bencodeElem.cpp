@@ -118,6 +118,7 @@ bencodeElem &bencodeElem::operator=(bencodeElem &&arg) noexcept {
 bool bencodeElem::operator!=(const bencodeElem &param) const {
   return !(*this == param);
 }
+
 bool bencodeElem::operator==(const bencodeElem &param) const {
   if (getStoredTypeAsKey() != param.getStoredTypeAsKey())
     return false;
@@ -129,9 +130,15 @@ bool bencodeElem::operator==(const bencodeElem &param) const {
   case bencodeKeySymbols::intstart:
     return *get_if<int>(data.get()) == *get_if<int>(param.data.get());
 
-  case bencodeKeySymbols::liststart:
-    return *get_if<vector<bencodeElem>>(data.get()) ==
-           *get_if<vector<bencodeElem>>(param.data.get());
+  case bencodeKeySymbols::liststart: {
+    auto lhs = get_if<bencodeList>(data.get());
+    auto rhs = get_if<bencodeList>(param.data.get());
+    if (lhs != nullptr && rhs != nullptr) {
+      return *lhs == *rhs;
+    }
+    return false;
+    break;
+  }
 
   case bencodeKeySymbols::mapstart:
     return compareMaps<bencodeDict>(*get_if<bencodeDict>(data.get()),
@@ -148,6 +155,7 @@ std::string TorrentClient::serialize(const std::string_view &param) {
 std::string TorrentClient::serialize(const int &param) {
   return string("i") + to_string(param) + "e";
 }
+
 template <typename T> bencodeKeySymbols getKeyFromType();
 template <> bencodeKeySymbols getKeyFromType<std::string>() {
   return bencodeKeySymbols::stringstart;

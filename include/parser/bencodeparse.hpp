@@ -124,39 +124,32 @@ public:
   iparser &operator=(iparser &&param) noexcept;
 };
 
-/// accepts start bencode string property and converts it to type
+/**
+ * @brief extracts only length of the string which is contained in bencode foram
+ * length of string after the ':' symbol
+ *
+ * @param param bencode string to extract length from
+ * @param delimeter_pos can be set to avoid double searching for ':' symbol
+ * @return length of string contained is bencode format
+ */
 inline std::optional<size_t>
 getStringPropLength(const std::string_view &param,
                     size_t delimeter_pos = -1) noexcept {
-  std::optional<size_t> result{};
   if (delimeter_pos == -1)
     delimeter_pos = param.find(':');
-  if (delimeter_pos == std::string::npos)
+  if (delimeter_pos == std::string::npos || param == "")
     return std::nullopt;
   std::string len_str{param.substr(0, delimeter_pos)};
-  return result = stoull(len_str);
-}
-
-static inline std::pair<std::optional<size_t>, std::optional<std::string>>
-process_bencode_string(const std::string_view &param) noexcept {
-  std::pair<std::optional<size_t>, std::optional<std::string>> result{
-      std::nullopt, std::nullopt};
-
-  size_t delimeter_pos{param.find(':')};
-  result.first = getStringPropLength(param, delimeter_pos);
-  if (!result.first.has_value()) {
+  try {
+    auto result{stoull(len_str)};
     return result;
-  }
-  result.second = param.substr(delimeter_pos + 1, result.first.value());
-  if (result.first.value() != result.second.value().length()) {
-    result.second = std::nullopt;
-  }
-  return result;
-}
 
-class oparser {
-  oparser() {}
-};
+  } catch (std::exception ex) {
+    return std::nullopt;
+  }
+
+  return std::nullopt;
+}
 
 bencodeKeySymbols getKeyFromChar(char param);
 } // namespace TorrentClient

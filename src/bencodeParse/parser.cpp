@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <fstream>
 #include <iosfwd>
 #include <parser/bencodeparse.hpp>
@@ -162,11 +163,20 @@ TorrentClient::deserialize_simple(const std::string_view &param) {
   size_t current_indent = 1;
   switch (getKeyFromChar(param[0])) {
   case bencodeKeySymbols::stringstart: {
-    auto buffer{process_bencode_string(param).second};
-    return nullopt;
-    return bencodeElem{buffer.value()};
-    return (buffer.has_value()) ? make_optional(bencodeElem{buffer.value()})
-                                : nullopt;
+    size_t delimeter_pos = param.find(':');
+    auto length_of_param_string{getStringPropLength(param, delimeter_pos)};
+    if (!length_of_param_string.has_value() ||
+        length_of_param_string == string::npos) {
+      return nullopt;
+    }
+    string buffer{
+        param.substr(delimeter_pos + 1, length_of_param_string.value())};
+    auto countDigits = [](size_t number) -> size_t {
+      if (number == 0)
+        return 1;
+      return floor(log10(number)) + 1;
+    };
+    return make_optional<bencodeElem>(bencodeElem{buffer});
   }
   case bencodeKeySymbols::intstart: {
     if (param[0] != 'i')
@@ -202,7 +212,6 @@ TorrentClient::deserialize_simple(const std::string_view &param) {
     return bencodeElem{};
   }
 }
-// TODO: dopisat
 std::optional<bencodeElem>
 TorrentClient::deserialize(const std::string_view &param) {
   switch (getKeyFromChar(param[0])) {
@@ -231,26 +240,35 @@ TorrentClient::deserialize(const std::string_view &param) {
     };
     return result;
   }
-    // TODO: dodelat
+
   case bencodeKeySymbols::mapstart: {
     size_t current_indent = 1;
     bencodeElem result(bencodeDict{});
     auto &ref = get<bencodeDict>(*result.data);
     string key{""};
     pair<string, bencodeElem> my_pair{};
+
     do {
       if (getKeyFromChar(param[current_indent]) !=
           bencodeKeySymbols::stringstart) {
         throw runtime_error("wrong bencode dictionary format: no string key");
       }
-      bencodeElem &&key_elem = deserialize(param.substr(current_indent));
-      key = get<string>(*key_elem.data);
-      current_indent += key_elem.calculateStringSize();
+      optional<bencodeElem> &&key_elem =
+          deserialize(param.substr(current_indent));
+      if (!key_elem.has_value()) {
+        return nullopt;
+      }
+      key = get<string>(*key_elem.value().data);
+      current_indent += key_elem.value().calculateStringSize();
       my_pair.first = key;
 
-      bencodeElem &&value_elem = deserialize(param.substr(current_indent));
-      my_pair.second = value_elem;
-      current_indent += value_elem.calculateStringSize();
+      optional<bencodeElem> &&value_elem =
+          deserialize(param.substr(current_indent));
+      if (!value_elem.has_value()) {
+        return nullopt;
+      }
+      my_pair.second = value_elem.value();
+      current_indent += value_elem.value().calculateStringSize();
       ref.insert(my_pair);
     } while (getKeyFromChar(param[current_indent]) != bencodeKeySymbols::end);
     return result;

@@ -1,6 +1,5 @@
 #pragma once
 
-#include <filesystem>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -27,6 +26,8 @@ public:
   LazyProperty(std::function<std::optional<T>()> loader,
                std::streampos position = -1)
       : _loader(std::move(loader)), _position(position) {}
+
+  virtual ~LazyProperty() noexcept { Dispose(); }
 
   std::optional<std::unique_ptr<T>> Get() {
     if (ptr.has_value()) {
