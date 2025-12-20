@@ -28,6 +28,7 @@ enum bencodeKeySymbols {
   end = 4
 };
 class bencodeElem {
+private:
 public:
   std::unique_ptr<bencodeDataType> data;
   bencodeElem();
@@ -74,6 +75,9 @@ std::optional<bencodeElem> deserialize(const std::string_view &param);
 /// container type - list or dict
 /// @return bencodeElem with int or string type
 std::optional<bencodeElem> deserialize_simple(const std::string_view &param);
+
+std::optional<std::pair<std::string, bencodeElem>>
+get_bencode_pair(std::string_view bencode_line) noexcept;
 
 enum TorrentFiletype {
   empty = 0,

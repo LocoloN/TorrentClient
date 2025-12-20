@@ -152,6 +152,23 @@ iparser::getPropertyPosition(const string_view &param) {
   }
   return nullopt;
 }
+std::optional<std::pair<std::string, bencodeElem>>
+TorrentClient::get_bencode_pair(std::string_view bencode_line) noexcept {
+  auto first = deserialize_simple(bencode_line);
+  if (!first.has_value() ||
+      first.value().getStoredTypeAsKey() != bencodeKeySymbols::stringstart) {
+    return nullopt;
+  }
+  auto length_of_first{first->calculateStringSize()};
+  if (length_of_first > bencode_line.length()) {
+    return nullopt;
+  }
+  auto second{deserialize(bencode_line.substr(length_of_first))};
+  if (!second.has_value())
+    return nullopt;
+
+  return make_pair(std::get<string>(*first.value().data), second.value());
+}
 
 std::shared_ptr<torrentFile> iparser::get_torrent(TorrentFiletype file_type) {
 
@@ -160,13 +177,18 @@ std::shared_ptr<torrentFile> iparser::get_torrent(TorrentFiletype file_type) {
 
 optional<bencodeElem>
 TorrentClient::deserialize_simple(const std::string_view &param) {
+  if (param.length() < 2)
+    return nullopt;
   size_t current_indent = 1;
   switch (getKeyFromChar(param[0])) {
   case bencodeKeySymbols::stringstart: {
     size_t delimeter_pos = param.find(':');
+    if (delimeter_pos == string::npos) {
+      return nullopt;
+    }
     auto length_of_param_string{getStringPropLength(param, delimeter_pos)};
     if (!length_of_param_string.has_value() ||
-        length_of_param_string == string::npos) {
+        *length_of_param_string + 2 > param.length()) {
       return nullopt;
     }
     string buffer{
@@ -197,15 +219,11 @@ TorrentClient::deserialize_simple(const std::string_view &param) {
     return bencodeElem{result.value()};
   }
   case bencodeKeySymbols::liststart: {
-    throw runtime_error{
-        string{"error on attempt to use deserialize_simple on bencode "
-               "container type - list"}};
+    return nullopt;
     break;
   }
   case bencodeKeySymbols::mapstart: {
-    throw runtime_error{
-        string{"error on attempt to use deserialize_simple on bencode "
-               "container type - dictionary"}};
+    return nullopt;
     break;
   }
   default:
@@ -214,6 +232,8 @@ TorrentClient::deserialize_simple(const std::string_view &param) {
 }
 std::optional<bencodeElem>
 TorrentClient::deserialize(const std::string_view &param) {
+  if (param.length() < 2)
+    return nullopt;
   switch (getKeyFromChar(param[0])) {
   case bencodeKeySymbols::stringstart: {
     return deserialize_simple(param);
@@ -246,18 +266,21 @@ TorrentClient::deserialize(const std::string_view &param) {
     bencodeElem result(bencodeDict{});
     auto &ref = get<bencodeDict>(*result.data);
     string key{""};
-    pair<string, bencodeElem> my_pair{};
 
     do {
+      if ((getKeyFromChar(param[current_indent]) == bencodeKeySymbols::end)) {
+        return bencodeElem{bencodeDict{}};
+      }
       if (getKeyFromChar(param[current_indent]) !=
           bencodeKeySymbols::stringstart) {
-        throw runtime_error("wrong bencode dictionary format: no string key");
+        return nullopt;
       }
       optional<bencodeElem> &&key_elem =
           deserialize(param.substr(current_indent));
       if (!key_elem.has_value()) {
         return nullopt;
       }
+      pair<string, bencodeElem> my_pair{};
       key = get<string>(*key_elem.value().data);
       current_indent += key_elem.value().calculateStringSize();
       my_pair.first = key;

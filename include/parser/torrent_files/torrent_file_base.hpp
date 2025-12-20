@@ -15,8 +15,8 @@ public:
   info(info &&param) noexcept = default;
   info &operator=(const info &param) noexcept = default;
   info &operator=(info &&param) noexcept = default;
-
   virtual ~info() = default;
+
   virtual long unsigned int piece_length() const = 0;
   virtual std::string pieces() const = 0;
   virtual std::string name() const = 0;

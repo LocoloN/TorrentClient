@@ -312,8 +312,12 @@ TEST_CASE("calculateStringSize test", "[bencodeElem][bencodeElemMember]") {
       57));
 }
 TEST_CASE("Deserialize test", "[bencodeElem][nonMember]") {
+  CHECK_FALSE(deserialize_simple("").has_value());
   CHECK(deserialize_test(string{"0:"}, bencodeElem{string{""}}));
   CHECK(deserialize_test(string{"0:asd"}, bencodeElem{string{""}}));
+  bencodeElem myelem1{bencodeList{}};
+  CHECK(deserialize_test(string{"le"}, myelem1));
+  CHECK(deserialize_test(string{"de"}, bencodeElem{bencodeDict{}}));
   CHECK_FALSE(deserialize_test(string{"1234:asd"}, bencodeElem{string{""}}));
   CHECK_FALSE(deserialize_test(string{"1:asd"}, bencodeElem{string{""}}));
   CHECK_FALSE(deserialize_test(string{"1:asd0:asd"}, bencodeElem{string{""}}));
@@ -354,4 +358,45 @@ TEST_CASE("Deserialize test", "[bencodeElem][nonMember]") {
                       bencodeElem(bencodeDict{
                           {string("aboba"), bencodeElem(123)},
                           {string("shershavchik"), bencodeElem("chto?")}})})));
+}
+
+TEST_CASE_METHOD(iparserTests, "get_torrent_test", "[parser][member]") {
+  auto result = testObj.get_torrent(TorrentFiletype::lazy);
+  REQUIRE(result != nullptr);
+}
+TEST_CASE("GetPair_test", "[parser][nonmember]") {
+  vector<string> true_vals{
+      string{"8:announcei1234e"},
+      string{"7:stringsl5:hello5:worldee"},
+      string{"4:datad4:name5:Alice3:agei25ee"},
+      string{"6:nestedd6:level1d6:level2i99eee"},
+      string{"5:emptyde"},
+  };
+
+  vector<string> false_vals{
+      string{""},
+      string{"8:announce"},
+  };
+
+  for (const auto &val : true_vals) {
+    INFO(string{"Current argument is \""} + val + "\"");
+    std::optional<std::pair<std::string, bencodeElem>> result;
+    try {
+      result = get_bencode_pair(val);
+    } catch (const exception &ex) {
+      FAIL(ex.what());
+    }
+    CHECK(result.has_value());
+  }
+  INFO("true_vals successful");
+  for (const auto &val : false_vals) {
+    INFO(string{"Current argument is \""} + val + "\"");
+    std::optional<std::pair<std::string, bencodeElem>> result;
+    try {
+      result = get_bencode_pair(val);
+    } catch (const exception &ex) {
+      FAIL(ex.what());
+    }
+    CHECK_FALSE(result.has_value());
+  }
 }
