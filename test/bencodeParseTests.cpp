@@ -24,7 +24,7 @@ public:
   const std::filesystem::path fakeTorrentpath =
       "../test/testfiles/fake.torrent";
   const std::filesystem::path realTorrentpath =
-      "../test/testfiles/Ultrakill.torrent";
+      "../test/testfiles/real.torrent";
 
   bool fakeTorrentCanBeRead(const std::filesystem::path &torrentPath) {
     testObj.input->open_file(fakeTorrentpath);
@@ -217,13 +217,8 @@ TEST_CASE_METHOD(iparserTests, "Get property position test",
   REQUIRE_NOTHROW(testObj.runFileChecks());
   REQUIRE(testObj.input->is_open());
   INFO("File opened");
-  vector<string> vals = {"announce",
-                         "publisher-url",
-                         "beebo",
-                         "beebo2",
-                         "Textures20:marble-tile-warm",
-                         "created by",
-                         "/ann13:announce-listll23:http://"};
+  vector<string> vals = {"announce", "publisher-url", "Sheet Cover [Mix].jpg",
+                         "created by", "Downtown 2.jpg"};
 
   std::optional<std::streampos> pos{};
   std::optional<std::vector<unsigned char>> result{};

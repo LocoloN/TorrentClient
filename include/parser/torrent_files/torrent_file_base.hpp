@@ -40,7 +40,7 @@ public:
   virtual ~torrentFile() = 0;
 
   inline std::filesystem::path file_path() const { return _file_path; };
-  virtual std::shared_ptr<info> info_get() const = 0;
+  virtual std::unique_ptr<info> info_get() const = 0;
   virtual std::vector<std::string> announce() const = 0;
   virtual std::string comment() const = 0;
   virtual std::string created_by() const = 0;

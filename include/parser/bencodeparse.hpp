@@ -88,7 +88,6 @@ class iparser {
 private:
   friend class ::iparserTests;
   static constexpr int chunkSize = 4096;
-
 public:
   iparser() = default;
   iparser(std::unique_ptr<DataReader> reader) noexcept;

@@ -22,7 +22,7 @@ public:
 
 class lazyTorrentFile : public torrentFile {
 protected:
-  std::shared_ptr<info> _info;
+  std::unique_ptr<info> _info;
   std::vector<std::string> _announce;
   std::string _comment;
   std::string _created_by;
@@ -31,7 +31,7 @@ protected:
 public:
   lazyTorrentFile();
   ~lazyTorrentFile() override;
-  std::shared_ptr<info> info_get() const noexcept override;
+  std::unique_ptr<info> info_get() const noexcept override;
   std::vector<std::string> announce() const noexcept override;
   std::string comment() const noexcept override;
   std::string created_by() const noexcept override;
