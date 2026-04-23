@@ -79,15 +79,11 @@ std::optional<bencodeElem> deserialize_simple(const std::string_view &param);
 std::optional<std::pair<std::string, bencodeElem>>
 get_bencode_pair(std::string_view bencode_line) noexcept;
 
-enum TorrentFiletype {
-  empty = 0,
-  lazy = 1,
-};
-
 class iparser {
 private:
   friend class ::iparserTests;
   static constexpr int chunkSize = 4096;
+
 public:
   iparser() = default;
   iparser(std::unique_ptr<DataReader> reader) noexcept;
@@ -101,6 +97,8 @@ public:
   /// @param param string_view that represents one of bencode types
   /// @return bencodeElem
   std::shared_ptr<torrentFile> get_torrent(TorrentFiletype file_type);
+  std::shared_ptr<torrentFile> get_torrent(std::filesystem::path file_path,
+                                           TorrentFiletype file_type);
   /// @brief used to retrieve property position from opened bencode format file
   /// \note sets stream position to returned index
   /// @param param property name
@@ -128,7 +126,7 @@ public:
 };
 
 /**
- * @brief extracts only length of the string which is contained in bencode foram
+ * @brief extracts only length of the string which is contained in bencode form
  * length of string after the ':' symbol
  *
  * @param param bencode string to extract length from

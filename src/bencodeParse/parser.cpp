@@ -33,6 +33,7 @@ iparser::iparser(std::unique_ptr<DataReader> reader) noexcept
 iparser::iparser(iparser &&param) noexcept : input(std::move(param.input)) {}
 
 /// @brief constructs iparser and with opened file
+/// THROWS EXCEPTIONS
 /// @param filePath path to file
 iparser::~iparser() { input.~unique_ptr(); }
 void iparser::runFileChecks() const {
@@ -171,8 +172,36 @@ TorrentClient::get_bencode_pair(std::string_view bencode_line) noexcept {
 }
 
 std::shared_ptr<torrentFile> iparser::get_torrent(TorrentFiletype file_type) {
+  switch (file_type) {
+  case TorrentClient::TorrentFiletype::empty: {
 
+    break;
+  }
+  case TorrentClient::TorrentFiletype::simple: {
+    if (!input->is_open() || input->is_good()) {
+      return nullptr;
+    }
+    try {
+      runFileChecks();
+    } catch (exception ex) {
+      return nullptr;
+    }
+    // TODO:Finish this
+    break;
+  }
+  case TorrentClient::TorrentFiletype::lazy: {
+
+    break;
+  }
+  }
   return nullptr;
+}
+
+std::shared_ptr<torrentFile>
+iparser::get_torrent(std::filesystem::path file_path,
+                     TorrentFiletype file_type) {
+  input->open_file(file_path);
+  return get_torrent(file_type);
 }
 
 optional<bencodeElem>
