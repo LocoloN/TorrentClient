@@ -355,7 +355,7 @@ TEST_CASE("Deserialize test", "[bencodeElem][nonMember]") {
 }
 
 TEST_CASE_METHOD(iparserTests, "get_torrent_test", "[parser][member]") {
-  auto result = testObj.get_torrent(TorrentFiletype::lazy);
+  auto result = testObj.get_torrent();
   REQUIRE(result != nullptr);
 }
 TEST_CASE("GetPair_test", "[parser][nonmember]") {

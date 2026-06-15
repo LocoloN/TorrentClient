@@ -5,8 +5,6 @@
 using namespace std;
 using namespace TorrentClient;
 
-using Catch::Matchers::Equals;
-
 class DataReader_tests {
 protected:
   unique_ptr<DataReader> testObj;

@@ -96,9 +96,8 @@ public:
   /// @brief used to construct bencodeElem from string
   /// @param param string_view that represents one of bencode types
   /// @return bencodeElem
-  std::shared_ptr<torrentFile> get_torrent(TorrentFiletype file_type);
-  std::shared_ptr<torrentFile> get_torrent(std::filesystem::path file_path,
-                                           TorrentFiletype file_type);
+  std::shared_ptr<torrentFile> get_torrent();
+  std::shared_ptr<torrentFile> get_torrent(std::filesystem::path file_path);
   /// @brief used to retrieve property position from opened bencode format file
   /// \note sets stream position to returned index
   /// @param param property name

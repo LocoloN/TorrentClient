@@ -9,12 +9,6 @@
 
 namespace TorrentClient {
 
-enum TorrentFiletype {
-  empty = 0,
-  simple = 1,
-  lazy = 2,
-};
-
 class info {
 protected:
   long unsigned int _piece_length = 0;
@@ -51,8 +45,7 @@ public:
   virtual ~torrentFile() = 0;
 
   static std::unique_ptr<torrentFile>
-  create(TorrentClient::TorrentFiletype torrent_type, const info &file_info,
-         const std::vector<std::string> &announce_list,
+  create(const info &file_info, const std::vector<std::string> &announce_list,
          std::optional<std::string> comment = std::nullopt,
          std::optional<std::string> created_by = std::nullopt,
          std::optional<std::time_t> creation_date = std::nullopt) noexcept;

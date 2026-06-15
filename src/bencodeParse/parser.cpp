@@ -171,37 +171,15 @@ TorrentClient::get_bencode_pair(std::string_view bencode_line) noexcept {
   return make_pair(std::get<string>(*first.value().data), second.value());
 }
 
-std::shared_ptr<torrentFile> iparser::get_torrent(TorrentFiletype file_type) {
-  switch (file_type) {
-  case TorrentClient::TorrentFiletype::empty: {
-
-    break;
-  }
-  case TorrentClient::TorrentFiletype::simple: {
-    if (!input->is_open() || input->is_good()) {
-      return nullptr;
-    }
-    try {
-      runFileChecks();
-    } catch (exception ex) {
-      return nullptr;
-    }
-    // TODO:Finish this
-    break;
-  }
-  case TorrentClient::TorrentFiletype::lazy: {
-
-    break;
-  }
-  }
-  return nullptr;
+std::shared_ptr<torrentFile>
+iparser::get_torrent(std::filesystem::path file_path) {
+  input->open_file(file_path);
+  return get_torrent();
 }
 
-std::shared_ptr<torrentFile>
-iparser::get_torrent(std::filesystem::path file_path,
-                     TorrentFiletype file_type) {
-  input->open_file(file_path);
-  return get_torrent(file_type);
+std::shared_ptr<torrentFile> iparser::get_torrent() {
+  input->open_file(input->UsedFilePath());
+  return get_torrent();
 }
 
 optional<bencodeElem>
