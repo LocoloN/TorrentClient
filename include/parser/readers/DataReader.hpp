@@ -1,39 +1,40 @@
 #pragma once
+
 #include <filesystem>
+#include <fstream>
 #include <optional>
 #include <vector>
 
-namespace TorrentClient {
-enum readerType { simpleReader = 1 };
+using namespace std;
 
+class DataReader_tests;
+// class DataReader;
+
+namespace TorrentClient {
 class DataReader {
 protected:
-  std::filesystem::path used_file_path{""}; // NOLINT
+  mutable ifstream input; // NOLINT
+  friend class ::DataReader_tests;
+  std::filesystem::path used_file_path{""};
 
 private:
 public:
   DataReader() = default;
-  virtual ~DataReader() = default;
+  ~DataReader() = default;
   DataReader(const DataReader &param) noexcept = delete;
-  DataReader(DataReader &&param) noexcept = default;
+  DataReader(DataReader &&param) noexcept;
   DataReader &operator=(const DataReader &param) noexcept = delete;
-  DataReader &operator=(DataReader &&param) noexcept = default;
+  DataReader &operator=(DataReader &&param) noexcept;
 
-  virtual bool is_good() const = 0;
-  [[nodiscard]] virtual bool is_open() const noexcept = 0;
-  virtual bool open_file(const std::filesystem::path &path) noexcept = 0;
-  virtual void close_file() noexcept = 0;
-
-  /**
-   * @brief This function is used to create an object of DataReader family
-   *
-   * @param param type of reader that is to be created
-   */
-  static std::unique_ptr<DataReader> create(readerType param);
-  virtual std::optional<unsigned char>
-  operator[](const std::streampos &index) const noexcept = 0;
-  [[nodiscard]] virtual std::optional<std::vector<unsigned char>>
-  get_block(std::streampos offset, std::size_t size) const noexcept = 0;
+  inline bool is_good() const { return input.good(); };
+  inline streamsize gcount() const noexcept;
+  bool is_open() const noexcept { return input.is_open(); }
+  bool open_file(const std::filesystem::path &path) noexcept;
+  void close_file() noexcept;
+  optional<unsigned char>
+  operator[](const std::streampos &index) const noexcept;
+  optional<vector<unsigned char>> get_block(streampos offset,
+                                            std::size_t size) const noexcept;
   std::filesystem::path UsedFilePath() { return used_file_path; }
 };
 } // namespace TorrentClient

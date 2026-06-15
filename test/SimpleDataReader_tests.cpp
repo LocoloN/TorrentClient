@@ -1,13 +1,13 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
-#include <parser/readers/SimpleDataReader.hpp>
+#include <parser/readers/DataReader.hpp>
 
 using namespace std;
 using namespace TorrentClient;
 
 using Catch::Matchers::Equals;
 
-class SimpleDataReader_tests {
+class DataReader_tests {
 protected:
   unique_ptr<DataReader> testObj;
 
@@ -20,15 +20,15 @@ protected:
       "../test/testfiles/real.torrent";
 
 public:
-  SimpleDataReader_tests() { testObj = DataReader::create(readerType::simple); }
-  SimpleDataReader_tests(const std::filesystem::path &path) {
-    testObj = DataReader::create(readerType::simple);
+  DataReader_tests() { testObj = make_unique<DataReader>(); }
+  DataReader_tests(const std::filesystem::path &path) {
+    testObj = make_unique<DataReader>();
     testObj->open_file(path);
   }
 };
 
-TEST_CASE_METHOD(SimpleDataReader_tests, "SimpleDataReader::operator[]_test",
-                 "[member][SimpleDataReader][get_data]") {
+TEST_CASE_METHOD(DataReader_tests, "DataReader::operator[]_test",
+                 "[member][DataReader][get_data]") {
   REQUIRE(testObj->open_file(txtpath));
   REQUIRE(testObj->operator[](2) == 'x');
   REQUIRE(testObj->operator[](3) == 't');

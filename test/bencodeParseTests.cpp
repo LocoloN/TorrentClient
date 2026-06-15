@@ -2,7 +2,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <filesystem>
-#include <iostream>
 #include <map>
 #include <string>
 #include <variant>
@@ -16,7 +15,7 @@ class iparserTests {
 public:
   iparser testObj;
 
-  iparserTests() : testObj(DataReader::create(readerType::simple)) {}
+  iparserTests() : testObj(make_unique<DataReader>()) {}
 
   const std::filesystem::path txtpath = "../test/testfiles/testfile.txt";
   const std::filesystem::path wrongFormatpath =
