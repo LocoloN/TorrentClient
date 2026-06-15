@@ -6,7 +6,7 @@ using namespace std;
 
 unique_ptr<DataReader> DataReader::create(readerType param) {
   switch (param) {
-  case readerType::simple: {
+  case readerType::simpleReader: {
     return std::unique_ptr<DataReader>(new SimpleDataReader());
   }
   default: {

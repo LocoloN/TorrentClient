@@ -4,7 +4,7 @@
 #include <vector>
 
 namespace TorrentClient {
-enum readerType { simple = 1 };
+enum readerType { simpleReader = 1 };
 
 class DataReader {
 protected:

@@ -1,5 +1,5 @@
 #pragma once
-#include "parser/torrent_files/torrent_file_base.hpp"
+#include "parser/torrent_files/torrent_file.hpp"
 #include <filesystem>
 #include <map>
 #include <memory>
