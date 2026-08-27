@@ -13,7 +13,7 @@ bencodeElem *fakeSequence;
 
 class iparserTests {
 public:
-  iparser testObj;
+  TorrentClient::iparser testObj;
 
   iparserTests() : testObj(make_unique<DataReader>()) {}
 

@@ -35,6 +35,8 @@ public:
   operator[](const std::streampos &index) const noexcept;
   optional<vector<unsigned char>> get_block(streampos offset,
                                             std::size_t size) const noexcept;
-  std::filesystem::path UsedFilePath() { return used_file_path; }
+  inline std::filesystem::path UsedFilePath() const noexcept {
+    return used_file_path;
+  }
 };
 } // namespace TorrentClient

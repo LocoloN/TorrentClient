@@ -1,9 +1,9 @@
 #pragma once
 
+#include "parser/bencodeElem.hpp"
 #include <filesystem>
 #include <map>
 #include <memory>
-#include <optional>
 #include <string>
 #include <vector>
 
@@ -29,26 +29,25 @@ public:
 
 class torrentFile {
 protected:
-  std::shared_ptr<info> _info;
-  std::string _passkey = "";
-  unsigned int _amountOfUrls = 0;
+  bencodeElem data;
+  const info &_info;
+  const std::string_view &_passkey = "";
+  const unsigned int _amountOfUrls = 0;
   std::filesystem::path _file_path = "";
+  const std::vector<std::string> &_announce;
+  const std::string_view &_comment;
+  const std::string_view _created_by;
 
 private:
 public:
   torrentFile() noexcept;
+  torrentFile(bencodeElem &&param) noexcept;
   torrentFile(const torrentFile &param) noexcept = default;
   torrentFile(torrentFile &&param) noexcept = default;
   torrentFile &operator=(const torrentFile &param) noexcept = default;
   torrentFile &operator=(torrentFile &&param) noexcept = default;
 
   virtual ~torrentFile() = 0;
-
-  static std::unique_ptr<torrentFile>
-  create(const info &file_info, const std::vector<std::string> &announce_list,
-         std::optional<std::string> comment = std::nullopt,
-         std::optional<std::string> created_by = std::nullopt,
-         std::optional<std::time_t> creation_date = std::nullopt) noexcept;
 
   inline std::filesystem::path file_path() const { return _file_path; };
   virtual std::shared_ptr<info> info_get() const = 0;
