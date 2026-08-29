@@ -32,35 +32,31 @@ iparser::iparser(std::unique_ptr<DataReader> reader) noexcept
     : input(std::move(reader)) {}
 iparser::iparser(iparser &&param) noexcept : input(std::move(param.input)) {}
 
-/// @brief constructs iparser and with opened file
-/// THROWS EXCEPTIONS
-/// @param filePath path to file
 iparser::~iparser() { input.~unique_ptr(); }
-void iparser::runFileChecks() const {
-  if (!input->is_open())
-    throw std::runtime_error(input->UsedFilePath().u8string() +
-                             " file is not open");
+std::optional<std::string> runFileChecks(const DataReader &input) {
+  if (!input.is_open())
+    return input.UsedFilePath().u8string() + " file is not open";
 
-  string extension = input->UsedFilePath().extension().string();
+  string extension = input.UsedFilePath().extension().string();
   std::transform(extension.begin(), extension.end(), extension.begin(),
                  ::tolower);
   if (extension != ".torrent") {
-    throw std::runtime_error(
-        (input->UsedFilePath().u8string() + " not a .torrent file"));
+    return (input.UsedFilePath().u8string() + " not a .torrent file");
   }
 
-  if (std::filesystem::file_size(input->UsedFilePath()) > (512 * 1024))
-    throw std::runtime_error(input->UsedFilePath().string() + " file too big");
+  if (std::filesystem::file_size(input.UsedFilePath()) > (512 * 1024))
+    return input.UsedFilePath().string() + " file too big";
 
-  auto firstChar = input->operator[](0);
+  auto firstChar = input.operator[](0);
   std::string errorMsg = "Invalid torrent file: expected 'd', got '";
   if (!firstChar.has_value())
     errorMsg += "EOF";
   else if (firstChar.value() != 'd') {
     errorMsg += static_cast<char>(firstChar.value());
     errorMsg += "'";
-    throw std::runtime_error(errorMsg);
+    return errorMsg;
   }
+  return nullopt;
 }
 
 constexpr int iparser::get_chunkSize() const { return chunkSize; }

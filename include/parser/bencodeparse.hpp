@@ -27,7 +27,7 @@ public:
   /// @return bencodeElem
   std::shared_ptr<torrentFile> get_torrent();
   std::shared_ptr<torrentFile> get_torrent(std::filesystem::path file_path);
-  /// @brief used to retrieve property position from opened bencode format file
+  /// @brief used to get property position from opened bencode format file
   /// \note sets stream position to returned index
   /// @param param property name
   /// @exception runtime_error when reading error could not find the property
@@ -36,15 +36,6 @@ public:
   /// @return
   std::optional<std::streampos>
   getPropertyPosition(const std::string_view &param);
-  /// @brief checks opened file for .torrent extension and if it is suited for
-  /// reading
-  /// @exception runtime_error if not a .torrent file, file too big, file is not
-  /// open
-  /// @return true if everything is ok
-  void runFileChecks() const;
-  [[nodiscard]] inline bool is_open() const noexcept {
-    return input->is_open();
-  }
   /// @brief sets openedFilePath property and initializes std::ifstream input
   /// needed for opening file and checking it .torrent format
   /// @param path path to .torrent file
@@ -52,5 +43,12 @@ public:
   iparser &operator=(const iparser &param) noexcept = delete;
   iparser &operator=(iparser &&param) noexcept;
 };
+/**
+ * @brief Checks opened file if it is a correct .torrent format file
+ *
+ * @param input object to check
+ * @return nullopt if CORRECT, string with error message if INCORRECT
+ */
+std::optional<std::string> runFileChecks(const DataReader &input);
 
 } // namespace TorrentClient
