@@ -3,6 +3,8 @@
 #include <catch2/generators/catch_generators.hpp>
 #include <filesystem>
 #include <map>
+#include <parser/bencodeElem.hpp>
+#include <parser/readers/DataReader.hpp>
 #include <string>
 #include <variant>
 
@@ -13,8 +15,7 @@ bencodeElem *fakeSequence;
 
 class iparserTests {
 public:
-  TorrentClient::iparser testObj;
-
+  unique_ptr<DataReader> testObj;
   iparserTests() : testObj(make_unique<DataReader>()) {}
 
   const std::filesystem::path txtpath = "../test/testfiles/testfile.txt";
@@ -26,12 +27,9 @@ public:
       "../test/testfiles/real.torrent";
 
   bool fakeTorrentCanBeRead(const std::filesystem::path &torrentPath) {
-    testObj.input->open_file(fakeTorrentpath);
-    testObj.input->is_good();
+    testObj->open_file(fakeTorrentpath);
+    testObj->is_good();
     return true;
-  }
-  inline bencodeKeySymbols getKeyFromCharTest(const char &param) {
-    return getKeyFromChar(param);
   }
 };
 
@@ -159,9 +157,9 @@ iparserTests helper;
 
 TEST_CASE_METHOD(iparserTests, "runFileChecks_test", "[parser][member]") {
   INFO("Opening file...");
-  testObj.input->open_file(realTorrentpath);
+  testObj->open_file(realTorrentpath);
   INFO("Performing file checks (runFileChecks)");
-  REQUIRE_NOTHROW(testObj.runFileChecks());
+  REQUIRE(!runFileChecks(*testObj));
 }
 
 TEST_CASE("Get key from bencodeElem variant", "[parser][nonMember]") {
@@ -177,20 +175,20 @@ TEST_CASE("Get key from bencodeElem variant", "[parser][nonMember]") {
 }
 TEST_CASE_METHOD(iparserTests, "Get key from char test",
                  "[parser][nonMember]") {
-  REQUIRE(getKeyFromCharTest('i') == bencodeKeySymbols::intstart);
-  REQUIRE(getKeyFromCharTest('l') == bencodeKeySymbols::liststart);
-  REQUIRE(getKeyFromCharTest('d') == bencodeKeySymbols::mapstart);
-  REQUIRE(getKeyFromCharTest('e') == bencodeKeySymbols::end);
-  CHECK(getKeyFromCharTest('0') == bencodeKeySymbols::stringstart);
-  CHECK(getKeyFromCharTest('1') == bencodeKeySymbols::stringstart);
-  CHECK(getKeyFromCharTest('2') == bencodeKeySymbols::stringstart);
-  CHECK(getKeyFromCharTest('3') == bencodeKeySymbols::stringstart);
-  CHECK(getKeyFromCharTest('4') == bencodeKeySymbols::stringstart);
-  CHECK(getKeyFromCharTest('5') == bencodeKeySymbols::stringstart);
-  CHECK(getKeyFromCharTest('6') == bencodeKeySymbols::stringstart);
-  CHECK(getKeyFromCharTest('7') == bencodeKeySymbols::stringstart);
-  CHECK(getKeyFromCharTest('8') == bencodeKeySymbols::stringstart);
-  CHECK(getKeyFromCharTest('9') == bencodeKeySymbols::stringstart);
+  REQUIRE(getKeyFromChar('i') == bencodeKeySymbols::intstart);
+  REQUIRE(getKeyFromChar('l') == bencodeKeySymbols::liststart);
+  REQUIRE(getKeyFromChar('d') == bencodeKeySymbols::mapstart);
+  REQUIRE(getKeyFromChar('e') == bencodeKeySymbols::end);
+  CHECK(getKeyFromChar('0') == bencodeKeySymbols::stringstart);
+  CHECK(getKeyFromChar('1') == bencodeKeySymbols::stringstart);
+  CHECK(getKeyFromChar('2') == bencodeKeySymbols::stringstart);
+  CHECK(getKeyFromChar('3') == bencodeKeySymbols::stringstart);
+  CHECK(getKeyFromChar('4') == bencodeKeySymbols::stringstart);
+  CHECK(getKeyFromChar('5') == bencodeKeySymbols::stringstart);
+  CHECK(getKeyFromChar('6') == bencodeKeySymbols::stringstart);
+  CHECK(getKeyFromChar('7') == bencodeKeySymbols::stringstart);
+  CHECK(getKeyFromChar('8') == bencodeKeySymbols::stringstart);
+  CHECK(getKeyFromChar('9') == bencodeKeySymbols::stringstart);
 }
 TEST_CASE_METHOD(iparserTests, "Test files exist", "[nonMember]") {
   INFO("CWD: " + std::filesystem::current_path().string());
@@ -208,54 +206,6 @@ TEST_CASE_METHOD(iparserTests, "GetStringPropLength test", "[parser][member]") {
   CHECK_FALSE(getStringPropLength(string{""}).has_value());
   CHECK_FALSE(getStringPropLength(string{"aboba"}).has_value());
   CHECK_FALSE(getStringPropLength(string{"aboba:"}).has_value());
-}
-TEST_CASE_METHOD(iparserTests, "Get property position test",
-                 "[parser][member]") {
-  INFO("Opening file " + realTorrentpath.string());
-  testObj.input->open_file(realTorrentpath);
-  REQUIRE_NOTHROW(testObj.runFileChecks());
-  REQUIRE(testObj.input->is_open());
-  INFO("File opened");
-  vector<string> vals = {"announce", "publisher-url", "Sheet Cover [Mix].jpg",
-                         "created by", "Downtown 2.jpg"};
-
-  std::optional<std::streampos> pos{};
-  std::optional<std::vector<unsigned char>> result{};
-
-  for (auto &item : vals) {
-    INFO(" calling getPropertyPosition with argument " + item);
-    pos = testObj.getPropertyPosition(item);
-    INFO("getPropertyPosition with argument " + item +
-         " finished without exceptions");
-    if (!pos.has_value()) {
-      FAIL("ERROR: Could not find property " + item);
-      continue;
-    }
-    INFO("Found position is " + to_string(pos.value()));
-
-    result = testObj.input->get_block(pos.value(), item.size());
-    if (!result.has_value()) {
-      // auto testval = to_string(result.value().size());
-      FAIL("ERROR: Could not read from found position");
-      continue;
-    }
-
-    if (result.value().size() != item.size()) {
-      FAIL("ERROR: Read block size mismatch. Expected: " +
-           to_string(item.size()) +
-           ", got: " + to_string(result.value().size()));
-      continue;
-    }
-
-    std::string resultString{
-        std::string{result.value().begin(), result.value().end()}};
-    INFO("String at found location is " + resultString);
-    if (resultString != item) {
-      FAIL("ERROR: Strings don't match. Expected: " + item +
-           ", got: " + resultString);
-    }
-    CHECK(resultString == item);
-  }
 }
 
 TEST_CASE("Serialize test", "[bencodeElem][bencodeElemMember]") {
@@ -355,8 +305,7 @@ TEST_CASE("Deserialize test", "[bencodeElem][nonMember]") {
 }
 
 TEST_CASE_METHOD(iparserTests, "get_torrent_test", "[parser][member]") {
-  auto result = testObj.get_torrent();
-  REQUIRE(result != nullptr);
+  FAIL(string{"TEST NOT IMPLEMENTED"});
 }
 TEST_CASE("GetPair_test", "[parser][nonmember]") {
   vector<string> true_vals{

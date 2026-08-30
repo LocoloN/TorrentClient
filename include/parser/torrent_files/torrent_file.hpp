@@ -44,8 +44,8 @@ public:
   torrentFile(bencodeElem &&param) noexcept;
   torrentFile(const torrentFile &param) noexcept = default;
   torrentFile(torrentFile &&param) noexcept = default;
-  torrentFile &operator=(const torrentFile &param) noexcept = default;
-  torrentFile &operator=(torrentFile &&param) noexcept = default;
+  torrentFile &operator=(const torrentFile &param) noexcept = delete;
+  torrentFile &operator=(torrentFile &&param) noexcept = delete;
 
   virtual ~torrentFile() = 0;
 
