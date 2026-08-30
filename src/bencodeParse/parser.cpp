@@ -1,4 +1,5 @@
-#include <algorithm>
+#include "parser/bencodeElem.hpp"
+#include "parser/torrent_files/torrent_file.hpp"
 #include <cctype>
 #include <cmath>
 #include <fstream>
@@ -28,127 +29,6 @@ struct streamState {
   inline void switch_state() noexcept { canceled = (canceled) ? false : true; }
 };
 
-iparser::iparser(std::unique_ptr<DataReader> reader) noexcept
-    : input(std::move(reader)) {}
-iparser::iparser(iparser &&param) noexcept : input(std::move(param.input)) {}
-
-iparser::~iparser() { input.~unique_ptr(); }
-std::optional<std::string> runFileChecks(const DataReader &input) {
-  if (!input.is_open())
-    return input.UsedFilePath().u8string() + " file is not open";
-
-  string extension = input.UsedFilePath().extension().string();
-  std::transform(extension.begin(), extension.end(), extension.begin(),
-                 ::tolower);
-  if (extension != ".torrent") {
-    return (input.UsedFilePath().u8string() + " not a .torrent file");
-  }
-
-  if (std::filesystem::file_size(input.UsedFilePath()) > (512 * 1024))
-    return input.UsedFilePath().string() + " file too big";
-
-  auto firstChar = input.operator[](0);
-  std::string errorMsg = "Invalid torrent file: expected 'd', got '";
-  if (!firstChar.has_value())
-    errorMsg += "EOF";
-  else if (firstChar.value() != 'd') {
-    errorMsg += static_cast<char>(firstChar.value());
-    errorMsg += "'";
-    return errorMsg;
-  }
-  return nullopt;
-}
-
-constexpr int iparser::get_chunkSize() const { return chunkSize; }
-
-std::optional<streampos>
-iparser::getPropertyPosition(const string_view &param) {
-  if (param.empty())
-
-    return nullopt;
-  if (param.size() > chunkSize)
-    throw runtime_error(string("search parameter cant be longer than ") +
-                        to_string(chunkSize));
-  if (!input->is_open())
-    throw runtime_error("getPropertyPosition error, " +
-                            input->UsedFilePath().string() += " is not open");
-
-  unsigned int totalStringSize = param.size() + chunkSize;
-  size_t currentPos = 0;
-
-  auto read = [&currentPos,
-               this]() -> std::optional<std::vector<unsigned char>> {
-    auto block = input->get_block(currentPos, chunkSize);
-    // currentPos += (block.has_value()) ? block.value().size() : 0;
-    if (block.has_value()) {
-      currentPos += block.value().size();
-    }
-    return block;
-  };
-
-  std::optional<std::vector<unsigned char>> chunk{std::vector<unsigned char>{}};
-  chunk.value().resize(totalStringSize, '0');
-  vector<unsigned char> overlapBuffer{};
-  overlapBuffer.reserve(param.size());
-
-  std::vector<unsigned char>::iterator begin{chunk.value().begin()};
-  std::vector<unsigned char>::iterator end{chunk.value().end()};
-  std::vector<unsigned char>::iterator posIter{};
-
-  // data that you get when reading a chunkSize of bytes from file
-  std::optional<std::vector<unsigned char>> data{};
-
-  auto calculateResult = [&]() -> optional<streampos> {
-    optional<streampos> result{0};
-    result = currentPos -
-             ((data.value().size() + param.size()) - distance(begin, posIter));
-    return result;
-  };
-
-  data = read();
-  while (input->is_good()) {
-    if (!data.has_value()) {
-      return nullopt;
-    }
-
-    unsigned int data_size = data.value().size();
-    copy(
-        data.value().begin(),
-        (data.value().begin() + static_cast<unsigned int>(data.value().size())),
-        (begin + static_cast<unsigned int>(param.size())));
-
-    posIter = std::search(begin, end, param.begin(), param.end());
-    if (posIter != end) {
-      return calculateResult();
-    }
-
-    copy(end - param.size(), end, overlapBuffer.begin());
-    copy(overlapBuffer.begin(), overlapBuffer.begin() + param.size(),
-         chunk.value().begin());
-
-    data = read();
-  }
-  if (data.value().size() > 0) {
-
-    begin = chunk.value().begin();
-    end = begin + static_cast<unsigned int>(param.size()) +
-          static_cast<unsigned int>(data.value().size());
-
-    copy(
-        data.value().begin(),
-        (data.value().begin() + static_cast<unsigned int>(data.value().size())),
-        (begin + static_cast<unsigned int>(param.size())));
-    copy(overlapBuffer.begin(),
-         overlapBuffer.begin() + static_cast<unsigned int>(param.size()),
-         chunk.value().begin());
-
-    posIter = std::search(begin, end, param.begin(), param.end());
-    if (posIter != end) {
-      return calculateResult();
-    }
-  }
-  return nullopt;
-}
 std::optional<std::pair<std::string, bencodeElem>>
 TorrentClient::get_bencode_pair(std::string_view bencode_line) noexcept {
   auto first = deserialize_simple(bencode_line);
@@ -165,17 +45,6 @@ TorrentClient::get_bencode_pair(std::string_view bencode_line) noexcept {
     return nullopt;
 
   return make_pair(std::get<string>(*first.value().data), second.value());
-}
-
-std::shared_ptr<torrentFile>
-iparser::get_torrent(std::filesystem::path file_path) {
-  input->open_file(file_path);
-  return get_torrent();
-}
-
-std::shared_ptr<torrentFile> iparser::get_torrent() {
-  input->open_file(input->UsedFilePath());
-  return get_torrent();
 }
 
 optional<bencodeElem>
@@ -304,6 +173,7 @@ TorrentClient::deserialize(const std::string_view &param) {
     break;
   }
 }
+
 inline bencodeKeySymbols TorrentClient::getKeyFromChar(char param) {
   switch (param) {
   case 'i':
