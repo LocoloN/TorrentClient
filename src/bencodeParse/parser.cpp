@@ -1,5 +1,6 @@
 #include "parser/bencodeElem.hpp"
 #include "parser/torrent_files/torrent_file.hpp"
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <fstream>
@@ -47,6 +48,31 @@ TorrentClient::get_bencode_pair(std::string_view bencode_line) noexcept {
   return make_pair(std::get<string>(*first.value().data), second.value());
 }
 
+std::optional<std::string> runFileChecks(const DataReader &input) {
+  if (!input.is_open())
+    return input.UsedFilePath().u8string() + " file is not open";
+
+  string extension = input.UsedFilePath().extension().string();
+  std::transform(extension.begin(), extension.end(), extension.begin(),
+                 ::tolower);
+  if (extension != ".torrent") {
+    return (input.UsedFilePath().u8string() + " not a .torrent file");
+  }
+
+  if (std::filesystem::file_size(input.UsedFilePath()) > (512 * 1024))
+    return input.UsedFilePath().string() + " file too big";
+
+  auto firstChar = input.operator[](0);
+  std::string errorMsg = "Invalid torrent file: expected 'd', got '";
+  if (!firstChar.has_value())
+    errorMsg += "EOF";
+  else if (firstChar.value() != 'd') {
+    errorMsg += static_cast<char>(firstChar.value());
+    errorMsg += "'";
+    return errorMsg;
+  }
+  return nullopt;
+}
 optional<bencodeElem>
 TorrentClient::deserialize_simple(const std::string_view &param) {
   if (param.length() < 2)
