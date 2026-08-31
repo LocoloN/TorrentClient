@@ -1,5 +1,4 @@
 #include "parser/bencodeElem.hpp"
-#include "parser/torrent_files/torrent_file.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -48,7 +47,8 @@ TorrentClient::get_bencode_pair(std::string_view bencode_line) noexcept {
   return make_pair(std::get<string>(*first.value().data), second.value());
 }
 
-std::optional<std::string> runFileChecks(const DataReader &input) {
+std::optional<std::string>
+TorrentClient::runFileChecks(const DataReader &input) {
   if (!input.is_open())
     return input.UsedFilePath().u8string() + " file is not open";
 

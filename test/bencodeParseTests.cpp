@@ -159,7 +159,7 @@ TEST_CASE_METHOD(iparserTests, "runFileChecks_test", "[parser][member]") {
   INFO("Opening file...");
   testObj->open_file(realTorrentpath);
   INFO("Performing file checks (runFileChecks)");
-  REQUIRE(!runFileChecks(*testObj));
+  REQUIRE_FALSE(runFileChecks(*testObj));
 }
 
 TEST_CASE("Get key from bencodeElem variant", "[parser][nonMember]") {
