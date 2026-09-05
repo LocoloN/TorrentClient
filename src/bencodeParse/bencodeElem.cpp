@@ -13,8 +13,9 @@ template <typename Map> bool compareMaps(Map const &lhs, Map const &rhs) {
 }
 
 bencodeElem::bencodeElem() : data(make_unique<bencodeDataType>()) {}
+
 bencodeElem::bencodeElem(const bencodeElem &arg)
-    : data(make_unique<bencodeDataType>(*arg.data)) {}
+    : data(arg.data ? make_unique<bencodeDataType>(*arg.data) : nullptr) {}
 bencodeElem::bencodeElem(bencodeElem &&arg) noexcept
     : data(std::move(arg.data)) {}
 bencodeElem::bencodeElem(const std::string &arg)

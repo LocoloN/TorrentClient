@@ -173,8 +173,7 @@ TEST_CASE("Get key from bencodeElem variant", "[parser][nonMember]") {
   REQUIRE((bencodeElem(std::map<std::string, bencodeElem>()))
               .getStoredTypeAsKey() == bencodeKeySymbols::mapstart);
 }
-TEST_CASE_METHOD(iparserTests, "Get key from char test",
-                 "[parser][nonMember]") {
+TEST_CASE("Get key from char test", "[parser][nonMember]") {
   REQUIRE(getKeyFromChar('i') == bencodeKeySymbols::intstart);
   REQUIRE(getKeyFromChar('l') == bencodeKeySymbols::liststart);
   REQUIRE(getKeyFromChar('d') == bencodeKeySymbols::mapstart);
@@ -304,9 +303,6 @@ TEST_CASE("Deserialize test", "[bencodeElem][nonMember]") {
                           {string("shershavchik"), bencodeElem("chto?")}})})));
 }
 
-TEST_CASE_METHOD(iparserTests, "get_torrent_test", "[parser][member]") {
-  FAIL(string{"TEST NOT IMPLEMENTED"});
-}
 TEST_CASE("GetPair_test", "[parser][nonmember]") {
   vector<string> true_vals{
       string{"8:announcei1234e"},

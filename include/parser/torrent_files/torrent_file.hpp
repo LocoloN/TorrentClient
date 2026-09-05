@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <parser/readers/DataReader.hpp>
 #include <string>
 #include <vector>
 
@@ -20,7 +21,6 @@ public:
   info &operator=(const info &param) noexcept = default;
   info &operator=(info &&param) noexcept = default;
   virtual ~info() = default;
-
   virtual long unsigned int piece_length() const { return _piece_length; }
   virtual std::string_view pieces() const = 0;
   virtual std::string name() const = 0;
@@ -29,32 +29,34 @@ public:
 
 class torrentFile {
 protected:
-  bencodeElem data;
-  const info &_info;
-  const std::string_view &_passkey = "";
-  const unsigned int _amountOfUrls = 0;
-  std::filesystem::path _file_path = "";
-  const std::vector<std::string> &_announce;
-  const std::string_view &_comment;
-  const std::string_view _created_by;
+  std::unique_ptr<DataReader> reader{nullptr};
+  const bencodeDict data;
+  bencodeElem *_passkey{nullptr};
+  bencodeElem *_info{nullptr};
+  unsigned int _amountOfUrls{0};
+  std::filesystem::path _file_path;
+  std::vector<std::string> _announce{};
+  bencodeElem *_comment{nullptr};
+  bencodeElem *_created_by;
 
 private:
+  bencodeDict buildData(std::filesystem::path path);
+
 public:
-  torrentFile() noexcept;
-  torrentFile(bencodeElem &&param) noexcept;
-  torrentFile(const torrentFile &param) noexcept = default;
-  torrentFile(torrentFile &&param) noexcept = default;
+  torrentFile() noexcept = delete;
+  torrentFile(std::filesystem::path path);
+  torrentFile(const torrentFile &param);
+  torrentFile(torrentFile &&param);
   torrentFile &operator=(const torrentFile &param) noexcept = delete;
   torrentFile &operator=(torrentFile &&param) noexcept = delete;
 
   virtual ~torrentFile() = 0;
-
+  // TODO: ДОПИСАТЬ ВСЁ ЧТО НИЖЕ, ЕЩЁ ПОКРЫТЬ ТЕСТАМИ ВЕСЬ КЛАСС
   inline std::filesystem::path file_path() const { return _file_path; };
-  virtual std::shared_ptr<info> info_get() const = 0;
-  virtual std::vector<std::string> announce() const = 0;
-  virtual std::string comment() const = 0;
-  virtual std::string created_by() const = 0;
-  virtual std::time_t creation_date() const = 0;
+  std::pair<std::string, bencodeElem> getProperty(std::string_view key);
+  std::vector<std::string> announce() const;
+  std::string comment() const;
+  std::time_t creation_date() const;
 };
 
 } // namespace TorrentClient

@@ -32,3 +32,15 @@ TEST_CASE_METHOD(DataReader_tests, "DataReader::operator[]_test",
   REQUIRE(testObj->operator[](3) == 't');
   REQUIRE(testObj->operator[](5) == '0');
 }
+
+TEST_CASE_METHOD(DataReader_tests, "[member][DataReader][get_data]") {
+  testObj->open_file(txtpath);
+  INFO(string("Opening ") + txtpath.string());
+  REQUIRE(testObj->is_open());
+  INFO("File " + txtpath.string() + " is open");
+  INFO("Reading whole file " + txtpath.string());
+  auto result = testObj->get_whole_file();
+  REQUIRE(result.has_value());
+  INFO("Reading successful");
+  REQUIRE(result->size() == filesystem::file_size(txtpath));
+}

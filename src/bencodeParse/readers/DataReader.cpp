@@ -4,6 +4,8 @@
 using namespace std;
 using namespace TorrentClient;
 
+DataReader::DataReader(filesystem::path path) { open_file(path); }
+
 bool DataReader::open_file(const std::filesystem::path &path) noexcept {
   if (!filesystem::exists(path)) {
     input.close();
@@ -69,6 +71,11 @@ DataReader::get_block(streampos offset, size_t size) const noexcept {
   return result;
 }
 
+optional<vector<unsigned char>> DataReader::get_whole_file() const noexcept {
+  auto file_size = std::filesystem::file_size(UsedFilePath());
+  return get_block(0, file_size);
+}
+
 void DataReader::close_file() noexcept {
   input.clear();
   input.close();
@@ -79,5 +86,3 @@ DataReader::DataReader(DataReader &&param) noexcept
     : input(std::move(param.input)) {
   used_file_path = param.used_file_path;
 }
-
-inline streamsize DataReader::gcount() const noexcept { return input.gcount(); }
