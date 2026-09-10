@@ -177,3 +177,54 @@ bencodeKeySymbols bencodeElem::getStoredTypeAsKey() const {
       },
       *this->data);
 }
+
+const std::pair<std::string, const bencodeElem *>
+TorrentClient::DFSearchBencode(const bencodeElem &obj,
+                               std::string_view key) noexcept {
+  switch (obj.getStoredTypeAsKey()) {
+  case TorrentClient::bencodeKeySymbols::stringstart: {
+    if (get<string>(*obj.data) == key) {
+      return make_pair(string{key}, &obj);
+    } else {
+      return make_pair(string{key}, nullptr);
+    }
+    break;
+  }
+  case TorrentClient::bencodeKeySymbols::intstart: {
+    if (to_string(get<int>(*obj.data)) == key) {
+      return make_pair(string{key}, &obj);
+    } else {
+      return make_pair(string{key}, nullptr);
+    }
+    break;
+  }
+  case TorrentClient::bencodeKeySymbols::liststart: {
+    auto listshortcut = get<bencodeList>(*obj.data);
+    for (const auto &item : listshortcut) {
+      auto result = DFSearchBencode(item, key);
+      return result.second ? result : make_pair(string{key}, nullptr);
+    }
+    return make_pair(string{key}, nullptr);
+
+    break;
+  }
+  case TorrentClient::bencodeKeySymbols::mapstart: {
+    auto mapshortcut = get<bencodeDict>(*obj.data);
+    for (const auto &item : mapshortcut) {
+      if (item.first == key)
+        return make_pair(item.first, &item.second);
+      auto result = DFSearchBencode(item.second, key);
+      if (result.second) {
+        return result;
+      }
+    }
+    return make_pair(string{key}, nullptr);
+    break;
+  }
+  default: {
+    return make_pair(string{key}, nullptr);
+    break;
+  }
+  }
+  return make_pair(string{key}, nullptr);
+}

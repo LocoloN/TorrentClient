@@ -35,4 +35,4 @@ torrentFile::torrentFile(std::filesystem::path path) : data(buildData(path)) {
 
 torrentFile::torrentFile(const torrentFile &param)
     : data(param.data), _file_path(param.file_path()),
-      _announce(param._announce), _amountOfUrls(param._amountOfUrls) {}
+      _amountOfUrls(param._amountOfUrls) {}

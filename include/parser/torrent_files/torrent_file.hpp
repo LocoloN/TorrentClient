@@ -6,6 +6,7 @@
 #include <memory>
 #include <parser/readers/DataReader.hpp>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace TorrentClient {
@@ -31,13 +32,9 @@ class torrentFile {
 protected:
   std::unique_ptr<DataReader> reader{nullptr};
   const bencodeDict data;
-  bencodeElem *_passkey{nullptr};
-  bencodeElem *_info{nullptr};
   unsigned int _amountOfUrls{0};
   std::filesystem::path _file_path;
-  std::vector<std::string> _announce{};
-  bencodeElem *_comment{nullptr};
-  bencodeElem *_created_by;
+  std::unordered_map<std::string, bencodeElem *> shortcuts{};
 
 private:
   bencodeDict buildData(std::filesystem::path path);
@@ -57,6 +54,17 @@ public:
   std::vector<std::string> announce() const;
   std::string comment() const;
   std::time_t creation_date() const;
+
+  template <typename T>
+  std::optional<std::pair<std::string, T>>
+  find(std::string_view key) const noexcept {
+    static_assert(std::is_same_v<T, int> || std::is_same_v<T, std::string> ||
+                      std::is_same_v<T, bencodeList> ||
+                      std::is_same_v<T, bencodeDict>,
+                  "TorrentClient::torrentFile::find() supports only int, "
+                  "std::string, bencodeList, bencodeDict");
+    // ISSUE: finish this
+  }
 };
 
 } // namespace TorrentClient

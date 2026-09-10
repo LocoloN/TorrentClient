@@ -339,3 +339,8 @@ TEST_CASE("GetPair_test", "[parser][nonmember]") {
     CHECK_FALSE(result.has_value());
   }
 }
+
+TEST_CASE("bencodeElem DFSearchBencode test", "[parser][nonmember]") {
+  DFSearchBencode(bencodeElem{}, "vatafa");
+  FAIL("Implement this shi");
+}
