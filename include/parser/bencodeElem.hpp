@@ -29,7 +29,7 @@ enum bencodeKeySymbols {
 class bencodeElem {
 private:
 public:
-  std::unique_ptr<bencodeDataType> data;
+  std::unique_ptr<bencodeDataType> data{};
   bencodeElem();
   bencodeElem(const bencodeElem &arg);
   bencodeElem(bencodeElem &&arg) noexcept;
@@ -43,6 +43,12 @@ public:
   /// @param param used to get bencodeKeySymbol
   /// @return bencodeKeySymbol from param
   [[nodiscard]] bencodeKeySymbols getStoredTypeAsKey() const;
+
+  std::optional<std::string> str() const noexcept;
+  std::optional<int> num() const noexcept;
+  std::optional<bencodeList> list() const noexcept;
+  std::optional<bencodeDict> map() const noexcept;
+
   /// @brief serialize elem
   /// @return string in bencode format
   [[nodiscard]] std::string serialize() const;

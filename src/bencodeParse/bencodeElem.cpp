@@ -228,3 +228,20 @@ TorrentClient::DFSearchBencode(const bencodeElem &obj,
   }
   return make_pair(string{key}, nullptr);
 }
+
+std::optional<std::string> bencodeElem::str() const noexcept {
+  auto result = get_if<std::string>(data.get());
+  return (result) ? make_optional<std::string>(*result) : nullopt;
+}
+std::optional<int> bencodeElem::num() const noexcept {
+  auto result = get_if<int>(data.get());
+  return (result) ? make_optional<int>(*result) : nullopt;
+}
+std::optional<bencodeList> bencodeElem::list() const noexcept {
+  auto result = get_if<bencodeList>(data.get());
+  return (result) ? make_optional<bencodeList>(*result) : nullopt;
+}
+std::optional<bencodeDict> bencodeElem::map() const noexcept {
+  auto result = get_if<bencodeDict>(data.get());
+  return (result) ? make_optional<bencodeDict>(*result) : nullopt;
+}
