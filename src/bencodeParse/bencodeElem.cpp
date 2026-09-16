@@ -199,17 +199,19 @@ TorrentClient::DFSearchBencode(const bencodeElem &obj,
     break;
   }
   case TorrentClient::bencodeKeySymbols::liststart: {
-    auto listshortcut = get<bencodeList>(*obj.data);
+    const bencodeList &listshortcut = get<bencodeList>(*obj.data);
     for (const auto &item : listshortcut) {
       auto result = DFSearchBencode(item, key);
-      return result.second ? result : make_pair(string{key}, nullptr);
+      if (result.second) {
+        return result;
+      }
     }
     return make_pair(string{key}, nullptr);
 
     break;
   }
   case TorrentClient::bencodeKeySymbols::mapstart: {
-    auto mapshortcut = get<bencodeDict>(*obj.data);
+    const bencodeDict &mapshortcut = get<bencodeDict>(*obj.data);
     for (const auto &item : mapshortcut) {
       if (item.first == key)
         return make_pair(item.first, &item.second);
@@ -227,6 +229,21 @@ TorrentClient::DFSearchBencode(const bencodeElem &obj,
   }
   }
   return make_pair(string{key}, nullptr);
+}
+
+const std::pair<std::string, const bencodeElem *>
+TorrentClient::DFSearchBencode(const bencodeDict &obj,
+                               std::string_view key) noexcept {
+
+  for (const auto &item : obj) {
+    if (item.first == key)
+      return make_pair(item.first, &item.second);
+    auto result = DFSearchBencode(item.second, key);
+    if (result.second) {
+      return result;
+    }
+  }
+  return pair<string, const bencodeElem *>{};
 }
 
 std::optional<std::string> bencodeElem::str() const noexcept {

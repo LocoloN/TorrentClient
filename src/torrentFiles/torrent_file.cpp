@@ -12,8 +12,9 @@ bencodeDict torrentFile::buildData(std::filesystem::path path) {
   }
 
   auto fileChecksResult = runFileChecks(*reader);
-  if (!fileChecksResult.has_value()) {
-    throw runtime_error("File format checks failed " + path.string());
+  if (fileChecksResult.has_value()) {
+    throw runtime_error("File format checks failed " + path.string() + "\n" +
+                        *fileChecksResult);
   }
 
   auto filedata = reader->get_whole_file();
@@ -36,3 +37,32 @@ torrentFile::torrentFile(std::filesystem::path path) : data(buildData(path)) {
 torrentFile::torrentFile(const torrentFile &param)
     : data(param.data), _file_path(param.file_path()),
       _amountOfUrls(param._amountOfUrls) {}
+
+/**
+ * @brief looks for property
+ *
+ * @param key searching key, needs to be not in bancode format ,example -
+ * "announce"
+ * @return pair of string key and pointer to stored value, nullopt if not found
+ */
+std::optional<std::pair<std::string, const bencodeElem *>>
+torrentFile::find(const std::string &key) const noexcept {
+
+  // string skey = serialize(key); // serialised key
+
+  // checks if property has already been searched for
+  auto hasShortcut = shortcuts.find(key);
+  if (hasShortcut != shortcuts.end()) {
+    return make_pair(key, hasShortcut->second);
+  }
+
+  // main searching
+  const std::pair<std::string, const bencodeElem *> findResult =
+      DFSearchBencode(data, key);
+  if (!findResult.second) {
+    return nullopt;
+  }
+
+  shortcuts[key] = findResult.second;
+  return pair<string, const bencodeElem *>{key, shortcuts[key]};
+}

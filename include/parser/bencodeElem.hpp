@@ -119,10 +119,12 @@ bencodeKeySymbols getKeyFromChar(char param);
  * @brief Searches in bencode tree by given key
  *
  * @param obj object on which the search is performed
- * @param key searching key, should be in bencode format!!!
+ * @param key searching key, should be NOT in bencode format!!!
  * @return pointer to found bencodeElem or nullptr on fail
  */
 const std::pair<std::string, const bencodeElem *>
 DFSearchBencode(const bencodeElem &obj, std::string_view key) noexcept;
+const std::pair<std::string, const bencodeElem *>
+DFSearchBencode(const bencodeDict &obj, std::string_view key) noexcept;
 
 } // namespace TorrentClient

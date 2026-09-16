@@ -1,12 +1,18 @@
-// #include "parser/bencodeparse.hpp"
-#include <filesystem>
 #include <iostream>
-#include <parser/readers/DataReader.hpp>
+#include <parser/torrent_files/torrent_file.hpp>
 
 using namespace std;
 using namespace TorrentClient;
 
 int main() {
-  std::cout << "Hello World!" << std::endl;
+
+  torrentFile testFile{"../test/testfiles/announce.torrent"};
+  string searchKey = "announce";
+  auto searchResult = testFile.find<int>(searchKey);
+
+  if (!searchResult)
+    cout << "Could not find\n";
+  else
+    cout << searchResult->second;
   return 0;
 }
