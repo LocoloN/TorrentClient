@@ -60,7 +60,6 @@ public:
   std::time_t creation_date() const;
   std::optional<std::pair<std::string, const bencodeElem *>>
   find(const std::string &key) const noexcept;
-
   /**
    * @brief Use this if type of searched value is known
    *
@@ -69,7 +68,7 @@ public:
    * @return pair of a search key and the property you looked for
    */
   template <typename T>
-  std::optional<std::pair<std::string, T>>
+  std::optional<std::pair<std::string, const T *>>
   find(const std::string &key) const noexcept {
     // Type checks
     static_assert(std::is_same_v<T, int> || std::is_same_v<T, std::string> ||
@@ -78,22 +77,28 @@ public:
                   "TorrentClient::torrentFile::find() supports only int, "
                   "std::string, bencodeList, bencodeDict");
 
-    string skey = serialize(key); // serialised key
-
     // checks if property has already been searched for
-    auto hasShortcut = shortcuts.find(skey);
+    auto hasShortcut = shortcuts.find(key);
     if (hasShortcut != shortcuts.end()) {
-      return make_pair(key, std::get<T>(*hasShortcut->second->data));
+      auto temp = get_if<T>(&*hasShortcut->second->data.get());
+      if (temp) {
+        return make_pair(key, temp);
+      }
+      return nullopt;
     }
 
     // main searching
-    auto findResult = DFSearchBencode(data, skey);
+    auto findResult = DFSearchBencode(data, key);
     if (!findResult.second) {
       return nullopt;
     }
 
-    shortcuts[skey] = findResult.second;
-    return pair<string, T>{key, get<T>(*shortcuts[skey]->data)};
+    shortcuts[key] = findResult.second;
+    auto temp = get_if<T>(shortcuts[key]->data.get());
+    if (temp) {
+      return make_pair(key, temp);
+    }
+    return nullopt;
   }
 };
 

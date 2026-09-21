@@ -22,8 +22,9 @@ bencodeDict torrentFile::buildData(std::filesystem::path path) {
     throw runtime_error("Failed to read file " + path.string());
   }
 
-  auto deserFile = deserialize(string(filedata->begin(), filedata->end()));
-  if (deserFile.has_value() ||
+  const auto &deserFile =
+      deserialize(string(filedata->begin(), filedata->end()));
+  if (deserFile.has_value() &&
       deserFile->getStoredTypeAsKey() == bencodeKeySymbols::mapstart) {
     return get<bencodeDict>(*deserFile.value().data);
   }
@@ -47,8 +48,6 @@ torrentFile::torrentFile(const torrentFile &param)
  */
 std::optional<std::pair<std::string, const bencodeElem *>>
 torrentFile::find(const std::string &key) const noexcept {
-
-  // string skey = serialize(key); // serialised key
 
   // checks if property has already been searched for
   auto hasShortcut = shortcuts.find(key);

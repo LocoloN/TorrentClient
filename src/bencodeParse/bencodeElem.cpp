@@ -238,7 +238,7 @@ TorrentClient::DFSearchBencode(const bencodeDict &obj,
   for (const auto &item : obj) {
     if (item.first == key)
       return make_pair(item.first, &item.second);
-    auto result = DFSearchBencode(item.second, key);
+    auto &&result = DFSearchBencode(item.second, key);
     if (result.second) {
       return result;
     }

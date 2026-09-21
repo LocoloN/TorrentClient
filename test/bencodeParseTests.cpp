@@ -25,6 +25,8 @@ public:
       "../test/testfiles/fake.torrent";
   const std::filesystem::path realTorrentpath =
       "../test/testfiles/real.torrent";
+  const std::filesystem::path realTorrentpath2 =
+      "../test/testfiles/real2.torrent";
 
   bool fakeTorrentCanBeRead(const std::filesystem::path &torrentPath) {
     testObj->open_file(fakeTorrentpath);
