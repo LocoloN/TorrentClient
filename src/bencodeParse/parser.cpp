@@ -154,7 +154,7 @@ TorrentClient::deserialize(const std::string_view &param) {
     auto &ref = get<bencodeList>(*result.value().data); // shortcut
     optional<bencodeElem> temp;
 
-    while (param[current_indent] != 'e' && current_indent <= param.length()) {
+    while (current_indent < param.length() && param[current_indent] != 'e') {
       temp = deserialize(param.substr(current_indent));
       if (!temp.has_value()) {
         return nullopt;
@@ -173,12 +173,14 @@ TorrentClient::deserialize(const std::string_view &param) {
     string key{""};
 
     do {
-      if ((getKeyFromChar(param[current_indent]) == bencodeKeySymbols::end)) {
-        return bencodeElem{bencodeDict{}};
-      }
-      if (getKeyFromChar(param[current_indent]) !=
-          bencodeKeySymbols::stringstart) {
-        return nullopt;
+      if (current_indent < param.length()) {
+        if ((getKeyFromChar(param[current_indent]) == bencodeKeySymbols::end)) {
+          return result;
+        }
+        if (getKeyFromChar(param[current_indent]) !=
+            bencodeKeySymbols::stringstart) {
+          return nullopt;
+        }
       }
       optional<bencodeElem> &&key_elem =
           deserialize(param.substr(current_indent));

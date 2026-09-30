@@ -33,7 +33,8 @@ TEST_CASE_METHOD(DataReader_tests, "DataReader::operator[]_test",
   REQUIRE(testObj->operator[](5) == '0');
 }
 
-TEST_CASE_METHOD(DataReader_tests, "[member][DataReader][get_data]") {
+TEST_CASE_METHOD(DataReader_tests, "DataReader::get_whole_file test",
+                 "[member][DataReader][get_data]") {
   testObj->open_file(txtpath);
   INFO(string("Opening ") + txtpath.string());
   REQUIRE(testObj->is_open());
