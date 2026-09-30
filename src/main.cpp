@@ -17,9 +17,9 @@ int main(int argc, char *argv[]) {
     const auto &&searchResult = torrent.find(argv[2]);
     if (!searchResult)
       return 1;
-    cout << "\n" + searchResult->second->serialize();
+    cout << searchResult->second->serialize() << "\n";
   } catch (const exception &ex) {
-    cout << ex.what() + '\n';
+    cout << &ex.what()['\n'];
   }
   return 0;
 }

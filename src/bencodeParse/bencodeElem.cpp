@@ -20,7 +20,7 @@ bencodeElem::bencodeElem(bencodeElem &&arg) noexcept
     : data(std::move(arg.data)) {}
 bencodeElem::bencodeElem(const std::string &arg)
     : data(make_unique<bencodeDataType>(arg)) {}
-bencodeElem::bencodeElem(const int &arg)
+bencodeElem::bencodeElem(const int64_t &arg)
     : data(make_unique<bencodeDataType>(arg)) {}
 bencodeElem::bencodeElem(const bencodeList &arg)
     : data(make_unique<bencodeDataType>(arg)) {};
@@ -34,7 +34,7 @@ size_t bencodeElem::calculateStringSize() const {
     return floor(log10(len) + 2) + len;
   }
   case bencodeKeySymbols::intstart:
-    return floor(log10(get<int>(*data)) + 1) + 2;
+    return floor(log10(get<int64_t>(*data)) + 1) + 2;
     break;
   case bencodeKeySymbols::liststart: {
     auto &mylist = get<bencodeList>(*data);
@@ -72,7 +72,7 @@ size_t bencodeElem::calculateStringSize() const {
 std::string bencodeElem::serialize() const {
   switch (data->index()) {
   case bencodeKeySymbols::intstart:
-    return TorrentClient::serialize(get<int>(*data));
+    return TorrentClient::serialize(get<int64_t>(*data));
     break;
   case bencodeKeySymbols::stringstart: {
     return TorrentClient::serialize(get<string>(*data));
@@ -128,7 +128,7 @@ bool bencodeElem::operator==(const bencodeElem &param) const {
     return *get_if<string>(data.get()) == *get_if<string>(param.data.get());
 
   case bencodeKeySymbols::intstart:
-    return *get_if<int>(data.get()) == *get_if<int>(param.data.get());
+    return *get_if<int64_t>(data.get()) == *get_if<int64_t>(param.data.get());
 
   case bencodeKeySymbols::liststart: {
     auto lhs = get_if<bencodeList>(data.get());
@@ -152,7 +152,7 @@ bool bencodeElem::operator==(const bencodeElem &param) const {
 std::string TorrentClient::serialize(const std::string_view &param) {
   return to_string(param.length()).append(":").append(param);
 }
-std::string TorrentClient::serialize(const int &param) {
+std::string TorrentClient::serialize(const int64_t &param) {
   return string("i") + to_string(param) + "e";
 }
 
@@ -160,7 +160,7 @@ template <typename T> bencodeKeySymbols getKeyFromType();
 template <> bencodeKeySymbols getKeyFromType<std::string>() {
   return bencodeKeySymbols::stringstart;
 }
-template <> bencodeKeySymbols getKeyFromType<int>() {
+template <> bencodeKeySymbols getKeyFromType<int64_t>() {
   return bencodeKeySymbols::intstart;
 }
 template <> bencodeKeySymbols getKeyFromType<std::vector<bencodeElem>>() {
@@ -191,7 +191,7 @@ TorrentClient::DFSearchBencode(const bencodeElem &obj,
     break;
   }
   case TorrentClient::bencodeKeySymbols::intstart: {
-    if (to_string(get<int>(*obj.data)) == key) {
+    if (to_string(get<int64_t>(*obj.data)) == key) {
       return make_pair(string{key}, &obj);
     } else {
       return make_pair(string{key}, nullptr);
@@ -250,8 +250,8 @@ std::optional<std::string> bencodeElem::str() const noexcept {
   auto result = get_if<std::string>(data.get());
   return (result) ? make_optional<std::string>(*result) : nullopt;
 }
-std::optional<int> bencodeElem::num() const noexcept {
-  auto result = get_if<int>(data.get());
+std::optional<int64_t> bencodeElem::num() const noexcept {
+  auto result = get_if<int64_t>(data.get());
   return (result) ? make_optional<int>(*result) : nullopt;
 }
 std::optional<bencodeList> bencodeElem::list() const noexcept {

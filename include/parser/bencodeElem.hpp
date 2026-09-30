@@ -15,7 +15,7 @@ using bencodeList = std::vector<bencodeElem>;
 /// @brief keys should be ordered lexicographicaly
 using bencodeDict = std::map<std::string, bencodeElem>;
 using bencodeDataType =
-    std::variant<std::string, int, bencodeList, bencodeDict>;
+    std::variant<std::string, int64_t, bencodeList, bencodeDict>;
 /// @brief stringstart = 0, intstart = 1, liststart = 2, mapstart = 3, end = 4
 enum bencodeKeySymbols {
   stringstart = 0, // <length of string>:<string itself>
@@ -34,7 +34,7 @@ public:
   bencodeElem(const bencodeElem &arg);
   bencodeElem(bencodeElem &&arg) noexcept;
   bencodeElem(const std::string &);
-  bencodeElem(const int &);
+  bencodeElem(const int64_t &);
   bencodeElem(const bencodeList &);
   bencodeElem(const bencodeDict &);
   ~bencodeElem() = default;
@@ -45,7 +45,7 @@ public:
   [[nodiscard]] bencodeKeySymbols getStoredTypeAsKey() const;
 
   std::optional<std::string> str() const noexcept;
-  std::optional<int> num() const noexcept;
+  std::optional<int64_t> num() const noexcept;
   std::optional<bencodeList> list() const noexcept;
   std::optional<bencodeDict> map() const noexcept;
 
@@ -67,7 +67,7 @@ std::string serialize(const std::string_view &param);
 /// @brief serializes int to bencode format
 /// @param param int to serialize
 /// @return string in format 'i' + param + 'e'
-std::string serialize(const int &param);
+std::string serialize(const int64_t &param);
 /// @brief used to recursively turn any type from bencode format string to
 /// bencodeElem
 /// @exception runtime_error if cant deserialise

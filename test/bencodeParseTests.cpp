@@ -93,8 +93,8 @@ bool deserialize_test(const string_view &param,
     return true;
   }
   case bencodeKeySymbols::intstart: {
-    auto test_val = get_if<int>(test_elem.data.get());
-    auto comp_val = get_if<int>(comp->data.get());
+    auto test_val = get_if<int64_t>(test_elem.data.get());
+    auto comp_val = get_if<int64_t>(comp->data.get());
 
     if (!test_val)
       throw runtime_error{
@@ -127,8 +127,8 @@ bool deserialize_test(const string_view &param,
     for (auto &&j : get<bencodeList>(*comp->data)) {
       if (test_elem_ref[i] != j)
         FAIL(string{"wrong deserialization: expected "} +
-             to_string(get<int>(*comp->data)) + string{" got "} +
-             to_string(get<int>(*test_elem.data)));
+             to_string(get<int64_t>(*comp->data)) + string{" got "} +
+             to_string(get<int64_t>(*test_elem.data)));
       i++;
     }
     return true;

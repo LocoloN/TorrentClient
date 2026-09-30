@@ -105,15 +105,22 @@ TorrentClient::deserialize_simple(const std::string_view &param) {
     size_t end_pos{param.find("e")};
     if (end_pos == string::npos)
       return nullopt;
-    optional<int> result{};
+
+    auto paramSubstr = param.substr(1, end_pos - 1);
+    if (paramSubstr.size() > 1 && paramSubstr[0] == '0')
+      return nullopt;
+    if (paramSubstr.size() > 1 && paramSubstr[0] == '-' &&
+        paramSubstr[1] == '0')
+      return nullopt;
+
+    optional<int64_t> result{};
     try {
-      result = stoi(string{param.substr(1, end_pos - 1)}); // i _ _ _ e
+      result = stoll(string{paramSubstr}); // i _ _ _ e
+      return bencodeElem{result.value()};
 
     } catch (exception ex) {
       return nullopt;
     }
-
-    return bencodeElem{result.value()};
   }
   case bencodeKeySymbols::liststart: {
     return nullopt;
