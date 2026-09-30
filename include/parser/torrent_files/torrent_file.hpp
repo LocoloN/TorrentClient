@@ -54,7 +54,6 @@ public:
   virtual ~torrentFile() = default;
   // TODO: ДОПИСАТЬ ВСЁ ЧТО НИЖЕ, ЕЩЁ ПОКРЫТЬ ТЕСТАМИ ВЕСЬ КЛАСС
   inline std::filesystem::path file_path() const { return _file_path; };
-  std::pair<std::string, bencodeElem> getProperty(std::string_view key);
   std::vector<std::string> announce() const;
   std::string comment() const;
   std::time_t creation_date() const;

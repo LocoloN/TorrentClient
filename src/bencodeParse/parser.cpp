@@ -101,8 +101,7 @@ TorrentClient::deserialize_simple(const std::string_view &param) {
   case bencodeKeySymbols::intstart: {
     if (param[0] != 'i')
       throw runtime_error("bencode deserialization error, wrong int format");
-    if (param[1] == '0')
-      throw runtime_error("bencode deserialization error, invalid int format");
+
     size_t end_pos{param.find("e")};
     if (end_pos == string::npos)
       return nullopt;
@@ -132,6 +131,7 @@ std::optional<bencodeElem>
 TorrentClient::deserialize(const std::string_view &param) {
   if (param.length() < 2)
     return nullopt;
+
   switch (getKeyFromChar(param[0])) {
   case bencodeKeySymbols::stringstart: {
     return deserialize_simple(param);
@@ -176,6 +176,7 @@ TorrentClient::deserialize(const std::string_view &param) {
       optional<bencodeElem> &&key_elem =
           deserialize(param.substr(current_indent));
       if (!key_elem.has_value()) {
+
         return nullopt;
       }
       pair<string, bencodeElem> my_pair{};

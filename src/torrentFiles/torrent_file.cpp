@@ -28,7 +28,8 @@ bencodeDict torrentFile::buildData(std::filesystem::path path) {
       deserFile->getStoredTypeAsKey() == bencodeKeySymbols::mapstart) {
     return get<bencodeDict>(*deserFile.value().data);
   }
-  throw runtime_error("");
+  throw runtime_error("Could not build data for torrentFile using " +
+                      path.string() + "\n could be deserialization error\n");
 }
 
 torrentFile::torrentFile(std::filesystem::path path) : data(buildData(path)) {

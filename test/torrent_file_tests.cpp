@@ -1,3 +1,4 @@
+#include "parser/bencodeparse.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <parser/torrent_files/torrent_file.hpp>
@@ -34,36 +35,45 @@ public:
 };
 
 TEST_CASE("General torrentFile test", "[parser][member][torrentFile]") {
+  auto testFiles =
+      GENERATE(realTorrentpath, realTorrentpath2, announceTorrentPath);
 
-  auto file = initTorrentFileOnPath(announceTorrentPath);
-  SECTION("Try to open and read " + announceTorrentPath.string()) {
-
-    string searchKeyAnnounce{"announce"};
-    INFO("Performing search on " + announceTorrentPath.string() +
-         " with parameter " + searchKeyAnnounce);
-    auto searchResult = file.find(searchKeyAnnounce);
-    INFO("Search function finished without exceptions");
-    REQUIRE(searchResult.has_value());
-    INFO("searchResult has some value inside an optional");
-    REQUIRE(searchResult->second);
-    INFO("searchResult has value behind pointer");
-
-    INFO(searchResult->second->serialize());
+  SECTION("Read and deserialise " + testFiles.string()) {
+    DataReader reader{testFiles};
+    INFO("DataReader is initialised with " + testFiles.string());
+    if (!reader.is_open()) {
+      FAIL("File stream on file " + reader.UsedFilePath().string() +
+           "\n could not open");
+    }
+    if (!reader.is_good()) {
+      FAIL("File stream on file " + reader.UsedFilePath().string() +
+           "\n is not good");
+    }
+    INFO("File stream on file " + reader.UsedFilePath().string() +
+         "\n is open and good");
+    auto fileCheckResult = runFileChecks(reader);
+    if (fileCheckResult) {
+      FAIL(fileCheckResult.value());
+    }
+    INFO("File checks successful");
+    const auto data = reader.get_whole_file();
+    REQUIRE(data.has_value());
+    auto deserialisedData = deserialize(string{data->begin(), data->end()});
+    REQUIRE(deserialisedData.has_value());
   }
 
-  SECTION("Try to open and read " + realTorrentpath.string()) {
-    string searchKeyAnnounce{"announce"};
-    INFO("Performing search on " + realTorrentpath.string() +
-         " with parameter " + searchKeyAnnounce);
-    auto file = initTorrentFileOnPath(realTorrentpath);
-    auto searchResult = file.find(searchKeyAnnounce);
-    INFO("Search function finished without exceptions");
-    REQUIRE(searchResult.has_value());
-    INFO("searchResult has some value inside an optional");
-    REQUIRE(searchResult->second);
-    INFO("searchResult has value behind pointer");
+  auto searchKeys = GENERATE("announce", "info", "pieces");
 
-    INFO(searchResult->second->serialize());
+  SECTION("Initialize torrentFile and find property\n" + string{"File is "} +
+          testFiles.string() + "\nSearch key is " + '\"' + searchKeys + '\"') {
+    INFO("Initializing torrentFile with " + testFiles.string());
+    torrentFile torrent{testFiles};
+    INFO("successful");
+    INFO("Performing search with key " + string{searchKeys});
+    auto searchResult = torrent.find(searchKeys);
+    REQUIRE(searchResult);
+    INFO("search successful");
+    REQUIRE(searchResult->second != nullptr);
   }
 }
 TEST_CASE("Open and read file with torrentFile::find<T>(string)",
