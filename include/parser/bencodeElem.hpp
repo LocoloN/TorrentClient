@@ -11,6 +11,7 @@
 namespace TorrentClient {
 
 class bencodeElem;
+struct bencodeMarkupElem;
 using bencodeList = std::vector<bencodeElem>;
 /// @brief keys should be ordered lexicographicaly
 using bencodeDict = std::map<std::string, bencodeElem>;
@@ -22,9 +23,19 @@ enum bencodeKeySymbols {
   intstart = 1,    // i<integer>e
   liststart = 2,   // l<other bencode types>e
   mapstart = 3,    // d<bencode string><other bencode types>e keys should be
-                   // ordered lexicographicaly
+                   // lexicographicaly ordered lexicographicaly
   end = 4
 };
+
+struct BMarkupNode;
+struct BMarkupNode {
+  const bencodeKeySymbols type{end};
+  const std::string_view raw;
+  std::variant<std::vector<BMarkupNode>, std::map<string_view, BMarkupNode>>
+      storage;
+};
+
+std::optional<BMarkupNode> createBMarkup(string_view);
 
 class bencodeElem {
 private:
@@ -74,6 +85,8 @@ std::string serialize(const int64_t &param);
 /// @param param string that starts with one of bencode types
 /// @return bencodeElem
 std::optional<bencodeElem> deserialize(const std::string_view &param);
+std::optional<bencodeElem> deserialize(const BMarkupNode &param);
+
 /// @brief used to deserialize simple bencode types - int and string
 /// @param param string starting with simple type
 /// @exception runtime_error on attempt to use this function on bencode

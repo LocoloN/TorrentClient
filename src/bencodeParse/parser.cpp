@@ -209,6 +209,44 @@ TorrentClient::deserialize(const std::string_view &param) {
     break;
   }
 }
+std::optional<bencodeElem>
+TorrentClient::deserialize(const BMarkupNode &param) {
+  switch (param.type) {
+  case TorrentClient::bencodeKeySymbols::liststart: {
+    const auto &quickRef = get_if<std::vector<BMarkupNode>>(&param.storage);
+    if (!quickRef) {
+      return nullopt;
+    }
+
+    bencodeElem resultList{bencodeList{}};
+    optional<bencodeElem> deserElemVal{};
+    for (const auto &item : *quickRef) {
+      deserElemVal = deserialize(item.raw);
+      if (deserElemVal) {
+        resultList.list()->push_back(deserElemVal.value());
+
+      } else {
+        return nullopt;
+      }
+    }
+    break;
+  }
+  case TorrentClient::bencodeKeySymbols::mapstart: {
+    // TODO: DODELAT
+    return nullopt;
+    break;
+  }
+  case TorrentClient::bencodeKeySymbols::end: {
+    return nullopt;
+    break;
+  }
+  default: {
+    return deserialize(param.raw);
+    break;
+  }
+  }
+  return nullopt;
+}
 
 inline bencodeKeySymbols TorrentClient::getKeyFromChar(char param) {
   switch (param) {

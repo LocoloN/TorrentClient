@@ -341,3 +341,18 @@ TEST_CASE("GetPair_test", "[parser][nonmember]") {
     CHECK_FALSE(result.has_value());
   }
 }
+
+// std::optional<BMarkupNode> createBMarkup(string_view);
+TEST_CASE("createBMarkup test", "[parser][nonmember]") {
+  auto testVals = GENERATE(
+      string{"i123e"}, string{"8:announce"},
+      string{"6:nestedd6:level1d6:level2i99eee"},
+      string("li123e11:test_stringd5:abobai123e12:shershavchik5:chto?ee"));
+  INFO("Executing createBMarkup");
+  auto &&markResult = createBMarkup(testVals);
+  REQUIRE(markResult);
+  INFO("Executing deserialize(BMarkupNode)");
+  auto deserResult = deserialize(*markResult);
+  REQUIRE(deserResult);
+  REQUIRE(deserResult->serialize() == markResult->raw);
+}
