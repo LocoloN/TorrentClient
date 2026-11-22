@@ -108,3 +108,5 @@ TEST_CASE("Open and read file with torrentFile::find<T>(string)",
     INFO("searchResult has value behind pointer");
   }
 }
+METHOD_AS_TEST_CASE(torrentFile_tests::DFSearchBencode_test,
+                    "DFSearchBencode_test", "[parser][member][torrent_file]");

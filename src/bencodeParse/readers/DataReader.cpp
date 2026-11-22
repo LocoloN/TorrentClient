@@ -50,30 +50,72 @@ DataReader &DataReader::operator=(DataReader &&param) noexcept {
   return *this;
 }
 
+std::optional<size_t> DataReader::read_into(char *dest, std::size_t size,
+                                            streampos offset) const noexcept {
+  try {
+    input.clear();
+    input.seekg(offset);
+    if (!input)
+      return nullopt;
+    input.read(dest, size);
+    auto got = input.gcount();
+    if (got != size)
+      return nullopt;
+
+    return got;
+  } catch (const exception &ex) {
+    return nullopt;
+  }
+}
+
 optional<vector<unsigned char>>
 DataReader::get_block(streampos offset, size_t size) const noexcept {
+  try {
+
+    input.clear();
+    if (offset >= filesystem::file_size(used_file_path)) {
+      return nullopt;
+    }
+    vector<unsigned char> vec(size);
+    auto got = read_into(reinterpret_cast<char *>(vec.data()), size, offset);
+    if (!got || got != size) {
+      return nullopt;
+    }
+    return vec;
+  } catch (const exception &ex) {
+    return nullopt;
+  }
+}
+optional<std::string>
+DataReader::get_block_str(streampos offset, std::size_t size) const noexcept {
   input.clear();
-  if (offset >= filesystem::file_size(used_file_path)) {
+  try {
+    std::string result_str;
+    result_str.resize(size);
+
+    if (offset >= filesystem::file_size(used_file_path)) {
+      return nullopt;
+    }
+
+    auto got = read_into(result_str.data(), size, offset);
+    if (!got || got.value() != size) {
+      return nullopt;
+    }
+
+    return result_str;
+
+  } catch (const exception &ex) {
     return nullopt;
   }
-
-  input.seekg(offset);
-  optional<vector<unsigned char>> result{vector<unsigned char>(size)};
-  input.read(reinterpret_cast<char *>(result.value().data()),
-             static_cast<long long>(size));
-
-  if (input.fail() || input.gcount() < result.value().size()) {
-    result.value().resize(input.gcount());
-  }
-  if (result.value().size() <= 0) {
-    return nullopt;
-  }
-  return result;
 }
 
 optional<vector<unsigned char>> DataReader::get_whole_file() const noexcept {
   auto file_size = std::filesystem::file_size(UsedFilePath());
   return get_block(0, file_size);
+}
+optional<std::string> DataReader::get_whole_file_as_str() const noexcept {
+  auto file_size = std::filesystem::file_size(UsedFilePath());
+  return get_block_str(0, file_size);
 }
 
 void DataReader::close_file() noexcept {

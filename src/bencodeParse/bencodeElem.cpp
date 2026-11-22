@@ -262,7 +262,3 @@ std::optional<bencodeDict> bencodeElem::map() const noexcept {
   auto result = get_if<bencodeDict>(data.get());
   return (result) ? make_optional<bencodeDict>(*result) : nullopt;
 }
-
-std::optional<BMarkupNode> TorrentClient::createBMarkup(string_view) {
-  return nullopt;
-}

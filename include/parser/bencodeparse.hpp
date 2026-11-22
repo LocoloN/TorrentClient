@@ -13,4 +13,12 @@ namespace TorrentClient {
  */
 std::optional<std::string> runFileChecks(const DataReader &input);
 
+/**
+ * @brief Function that generates a vector of offsets at which bencode
+ * properties in a given string start
+ *
+ * @param param string_view in a bencode format
+ */
+std::optional<std::vector<uint32_t>> getBMarkup(std::string_view param);
+
 } // namespace TorrentClient

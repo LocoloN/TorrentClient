@@ -1,4 +1,5 @@
 #include "parser/bencodeparse.hpp"
+#include "parser/torrent_files/torrent_file.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <filesystem>
@@ -164,7 +165,7 @@ TEST_CASE_METHOD(iparserTests, "runFileChecks_test", "[parser][member]") {
   REQUIRE_FALSE(runFileChecks(*testObj));
 }
 
-TEST_CASE("Get key from bencodeElem variant", "[parser][nonMember]") {
+TEST_CASE("Get key from bencodeElem variant", "[parser][nonmember]") {
 
   REQUIRE((bencodeElem(int{123})).getStoredTypeAsKey() ==
           bencodeKeySymbols::intstart);
@@ -175,7 +176,7 @@ TEST_CASE("Get key from bencodeElem variant", "[parser][nonMember]") {
   REQUIRE((bencodeElem(std::map<std::string, bencodeElem>()))
               .getStoredTypeAsKey() == bencodeKeySymbols::mapstart);
 }
-TEST_CASE("Get key from char test", "[parser][nonMember]") {
+TEST_CASE("Get key from char test", "[parser][nonmember]") {
   REQUIRE(getKeyFromChar('i') == bencodeKeySymbols::intstart);
   REQUIRE(getKeyFromChar('l') == bencodeKeySymbols::liststart);
   REQUIRE(getKeyFromChar('d') == bencodeKeySymbols::mapstart);
@@ -191,7 +192,7 @@ TEST_CASE("Get key from char test", "[parser][nonMember]") {
   CHECK(getKeyFromChar('8') == bencodeKeySymbols::stringstart);
   CHECK(getKeyFromChar('9') == bencodeKeySymbols::stringstart);
 }
-TEST_CASE_METHOD(iparserTests, "Test files exist", "[nonMember]") {
+TEST_CASE_METHOD(iparserTests, "Test files exist", "[nonmember]") {
   INFO("CWD: " + std::filesystem::current_path().string());
   REQUIRE(std::filesystem::exists(this->fakeTorrentpath));
   REQUIRE(std::filesystem::exists(this->realTorrentpath));
@@ -256,7 +257,7 @@ TEST_CASE("calculateStringSize test", "[bencodeElem][bencodeElemMember]") {
                           {string("shershavchik"), bencodeElem("chto?")}})}),
       57));
 }
-TEST_CASE("Deserialize test", "[bencodeElem][nonMember]") {
+TEST_CASE("Deserialize test", "[bencodeElem][nonmember]") {
   CHECK_FALSE(deserialize_simple("").has_value());
   CHECK(deserialize_test(string{"0:"}, bencodeElem{string{""}}));
   CHECK(deserialize_test(string{"0:asd"}, bencodeElem{string{""}}));
@@ -343,16 +344,25 @@ TEST_CASE("GetPair_test", "[parser][nonmember]") {
 }
 
 // std::optional<BMarkupNode> createBMarkup(string_view);
-TEST_CASE("createBMarkup test", "[parser][nonmember]") {
+TEST_CASE("createBPropView test", "[parser][nonmember]") {
   auto testVals = GENERATE(
       string{"i123e"}, string{"8:announce"},
       string{"6:nestedd6:level1d6:level2i99eee"},
       string("li123e11:test_stringd5:abobai123e12:shershavchik5:chto?ee"));
   INFO("Executing createBMarkup");
-  auto &&markResult = createBMarkup(testVals);
+  auto &&markResult = createBPropView(testVals);
   REQUIRE(markResult);
   INFO("Executing deserialize(BMarkupNode)");
-  auto deserResult = deserialize(*markResult);
+  auto deserResult = deserialize(markResult->raw);
   REQUIRE(deserResult);
   REQUIRE(deserResult->serialize() == markResult->raw);
+}
+
+TEST_CASE_METHOD(iparserTests, "SearchBDictProp test", "[parser][nonmember]") {
+  DataReader reader{realTorrentpath};
+  auto rawFile = reader.get_whole_file_as_str();
+  REQUIRE(rawFile);
+  auto search_param = GENERATE("info", "announce");
+  auto result = SearchBDictProp(rawFile.value(), search_param);
+  FAIL("NADO DOPISAT TEST");
 }

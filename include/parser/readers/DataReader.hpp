@@ -16,6 +16,8 @@ protected:
   mutable ifstream input{};
   friend class ::DataReader_tests;
   std::filesystem::path used_file_path{""};
+  std::optional<size_t> read_into(char *dest, std::size_t size,
+                                  streampos offset) const noexcept;
 
 private:
 public:
@@ -36,9 +38,13 @@ public:
   operator[](const std::streampos &index) const noexcept;
   optional<vector<unsigned char>> get_block(streampos offset,
                                             std::size_t size) const noexcept;
+  optional<std::string> get_block_str(streampos offset,
+                                      std::size_t size) const noexcept;
+
   inline std::filesystem::path UsedFilePath() const noexcept {
     return used_file_path;
   }
   optional<vector<unsigned char>> get_whole_file() const noexcept;
+  optional<std::string> get_whole_file_as_str() const noexcept;
 };
 } // namespace TorrentClient

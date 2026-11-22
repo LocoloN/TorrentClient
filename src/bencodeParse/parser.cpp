@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstring>
 #include <fstream>
 #include <iosfwd>
 #include <parser/bencodeparse.hpp>
@@ -80,10 +81,12 @@ TorrentClient::deserialize_simple(const std::string_view &param) {
   size_t current_indent = 1;
   switch (getKeyFromChar(param[0])) {
   case bencodeKeySymbols::stringstart: {
-    size_t delimeter_pos = param.find(':');
-    if (delimeter_pos == string::npos) {
+    auto delimeter_ptr = memchr(param.data(), ':', param.length());
+    if (delimeter_ptr == nullptr) {
       return nullopt;
     }
+    size_t delimeter_pos =
+        reinterpret_cast<const char *>(delimeter_ptr) - param.data();
     auto length_of_param_string{getStringPropLength(param, delimeter_pos)};
     if (!length_of_param_string.has_value() ||
         *length_of_param_string + 2 > param.length()) {
@@ -102,7 +105,8 @@ TorrentClient::deserialize_simple(const std::string_view &param) {
     if (param[0] != 'i')
       throw runtime_error("bencode deserialization error, wrong int format");
 
-    size_t end_pos{param.find("e")};
+    auto end_pos_ptr = memchr(param.data(), 'e', param.length());
+    size_t end_pos = reinterpret_cast<const char *>(end_pos_ptr) - param.data();
     if (end_pos == string::npos)
       return nullopt;
 
@@ -268,4 +272,52 @@ inline bencodeKeySymbols TorrentClient::getKeyFromChar(char param) {
   }
   throw std::runtime_error(string{"getKeyFromChar error: unknown character '"} +
                            param + "'");
+}
+
+std::optional<std::vector<uint32_t>>
+TorrentClient::getBMarkup(std::string_view param) {
+  std::vector<uint32_t> result{};
+  result.reserve(128);
+  uint32_t current_offset{0};
+
+  for (uint32_t i{0}; i < param.length(); i++) {
+    switch (getKeyFromChar(param.at(i))) {
+    case bencodeKeySymbols::intstart: {
+      result.push_back(i);
+
+      auto pos = memchr(param.data() + i, 'e', param.length() - i);
+      if (!pos) {
+        return nullopt;
+      }
+
+      i = static_cast<const char *>(pos) - param.data();
+      break;
+    }
+    case TorrentClient::bencodeKeySymbols::stringstart: {
+      result.push_back(i);
+
+      auto rawPos = memchr(param.data() + i, ':', param.length() - i);
+      if (!rawPos) {
+        return nullopt;
+      }
+      uint32_t pos = static_cast<const char *>(rawPos) - param.data() + 1;
+      auto stringPropLength = getStringPropLength(param.substr(i), pos);
+      if (!stringPropLength.has_value()) {
+        return nullopt;
+      }
+
+      i += *stringPropLength;
+      break;
+    }
+    case TorrentClient::bencodeKeySymbols::end: {
+
+      break;
+    }
+    default: {
+      result.push_back(i);
+      break;
+    }
+    }
+  }
+  return result;
 }

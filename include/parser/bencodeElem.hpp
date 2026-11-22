@@ -27,15 +27,15 @@ enum bencodeKeySymbols {
   end = 4
 };
 
-struct BMarkupNode;
-struct BMarkupNode {
+struct BPropertyView;
+struct BPropertyView {
   const bencodeKeySymbols type{end};
   const std::string_view raw;
-  std::variant<std::vector<BMarkupNode>, std::map<string_view, BMarkupNode>>
+  std::variant<std::vector<BPropertyView>, std::map<string_view, BPropertyView>>
       storage;
 };
 
-std::optional<BMarkupNode> createBMarkup(string_view);
+std::optional<std::vector<uint32_t>> getBMarkup(string_view param);
 
 class bencodeElem {
 private:
