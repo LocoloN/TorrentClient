@@ -19,6 +19,6 @@ std::optional<std::string> runFileChecks(const DataReader &input);
  *
  * @param param string_view in a bencode format
  */
-std::optional<std::vector<uint32_t>> getBMarkup(std::string_view param);
-
+std::optional<std::vector<std::pair<uint32_t, uint32_t>>>
+getBMarkup(std::string_view param);
 } // namespace TorrentClient

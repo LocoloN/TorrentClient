@@ -28,7 +28,7 @@ bencodeElem::bencodeElem(const bencodeDict &arg)
     : data(make_unique<bencodeDataType>(arg)) {}
 
 size_t bencodeElem::calculateStringSize() const {
-  switch (data->index()) {
+  switch (getStoredTypeAsKey()) {
   case bencodeKeySymbols::stringstart: {
     auto len = get<string>(*data).length();
     return floor(log10(len) + 2) + len;
@@ -63,14 +63,15 @@ size_t bencodeElem::calculateStringSize() const {
     }
     return resultSize;
   }
-  case bencodeKeySymbols::end:
+  default: {
     return size_t(-1);
     break;
+  }
   }
   return size_t(-1);
 }
 std::string bencodeElem::serialize() const {
-  switch (data->index()) {
+  switch (getStoredTypeAsKey()) {
   case bencodeKeySymbols::intstart:
     return TorrentClient::serialize(get<int64_t>(*data));
     break;
@@ -100,6 +101,9 @@ std::string bencodeElem::serialize() const {
     }
     result.append("e");
     return result;
+  }
+  case bencodeKeySymbols::invalid: {
+    return "";
   }
   default:
     return string{""};

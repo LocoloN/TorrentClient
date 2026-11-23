@@ -18,24 +18,42 @@ using bencodeDict = std::map<std::string, bencodeElem>;
 using bencodeDataType =
     std::variant<std::string, int64_t, bencodeList, bencodeDict>;
 /// @brief stringstart = 0, intstart = 1, liststart = 2, mapstart = 3, end = 4
-enum bencodeKeySymbols {
+enum struct bencodeKeySymbols : uint8_t {
   stringstart = 0, // <length of string>:<string itself>
   intstart = 1,    // i<integer>e
   liststart = 2,   // l<other bencode types>e
   mapstart = 3,    // d<bencode string><other bencode types>e keys should be
                    // lexicographicaly ordered lexicographicaly
-  end = 4
+  end = 4,
+  invalid
 };
+inline std::string toString(const bencodeKeySymbols symbolVal) {
+  switch (symbolVal) {
+  case bencodeKeySymbols::intstart:
+    return "int";
+  case bencodeKeySymbols::stringstart:
+    return "string";
+  case bencodeKeySymbols::liststart:
+    return "list";
+  case bencodeKeySymbols::mapstart:
+    return "dict";
+  case bencodeKeySymbols::end:
+    return "end";
+  case bencodeKeySymbols::invalid:
+    return "invalid";
+  }
+  return "";
+}
 
 struct BPropertyView;
 struct BPropertyView {
-  const bencodeKeySymbols type{end};
+  const bencodeKeySymbols type{bencodeKeySymbols::end};
   const std::string_view raw;
-  std::variant<std::vector<BPropertyView>, std::map<string_view, BPropertyView>>
-      storage;
+  std::optional<int64_t> num() const noexcept;
+  std::optional<std::string> str() const noexcept;
+  std::optional<std::vector<BPropertyView>> list() const;
+  std::optional<std::map<std::string, BPropertyView>> dict() const;
 };
-
-std::optional<std::vector<uint32_t>> getBMarkup(string_view param);
 
 class bencodeElem {
 private:
@@ -85,8 +103,6 @@ std::string serialize(const int64_t &param);
 /// @param param string that starts with one of bencode types
 /// @return bencodeElem
 std::optional<bencodeElem> deserialize(const std::string_view &param);
-std::optional<bencodeElem> deserialize(const BMarkupNode &param);
-
 /// @brief used to deserialize simple bencode types - int and string
 /// @param param string starting with simple type
 /// @exception runtime_error on attempt to use this function on bencode
@@ -101,16 +117,18 @@ get_bencode_pair(std::string_view bencode_line) noexcept;
  * length of string after the ':' symbol
  *
  * @param param bencode string to extract length from
- * @param delimeter_pos can be set to avoid double searching for ':' symbol
- * @return length of string contained is bencode format
+ * @param delimeter_pos can be set to avoid second time searching for ':' symbol
+ * @return integer value stored between start of param and ':' delimeter symbol
  */
 inline std::optional<size_t>
 getStringPropLength(const std::string_view &param,
                     size_t delimeter_pos = -1) noexcept {
   if (delimeter_pos == -1)
     delimeter_pos = param.find(':');
-  if (delimeter_pos == std::string::npos || param == "")
+  if (delimeter_pos == std::string::npos || param == "" ||
+      param[delimeter_pos] != ':') {
     return std::nullopt;
+  }
   std::string len_str{param.substr(0, delimeter_pos)};
   try {
     auto result{stoull(len_str)};

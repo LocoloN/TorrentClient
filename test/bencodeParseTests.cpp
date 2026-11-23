@@ -1,5 +1,4 @@
 #include "parser/bencodeparse.hpp"
-#include "parser/torrent_files/torrent_file.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <filesystem>
@@ -66,8 +65,8 @@ bool deserialize_test(const string_view &param,
 
   if (test_elem.getStoredTypeAsKey() != comp->getStoredTypeAsKey()) {
     throw runtime_error{"Type mismatch: expected " +
-                        to_string(comp->getStoredTypeAsKey()) + " got " +
-                        to_string(test_elem.getStoredTypeAsKey())};
+                        toString(comp->getStoredTypeAsKey()) + " got " +
+                        toString(test_elem.getStoredTypeAsKey())};
   }
 
   switch (test_elem.getStoredTypeAsKey()) {
@@ -116,8 +115,8 @@ bool deserialize_test(const string_view &param,
     if (test_elem.getStoredTypeAsKey() != comp->getStoredTypeAsKey()) {
       FAIL(string{"Error in deserialize_test: deserialized stored type is not "
                   "the same as in comp: expected "} +
-           to_string(comp->getStoredTypeAsKey()) + string{"got"} +
-           to_string(test_elem.getStoredTypeAsKey()));
+           toString(comp->getStoredTypeAsKey()) + string{"got"} +
+           toString(test_elem.getStoredTypeAsKey()));
     }
 
     if (test_elem != comp) {
@@ -296,7 +295,7 @@ TEST_CASE("Deserialize test", "[bencodeElem][nonmember]") {
                           {string("shershavchik"), bencodeElem("chto?")}})})));
 
   CHECK_FALSE(deserialize_test(std::string{"l2:ab3:abc4:chtoe"}, comp));
-  CHECK_THROWS(deserialize_test(
+  CHECK_FALSE(deserialize_test(
       string("li123e11:qwesda12312test_stringd5:abobai123e12:shershavchik5:"
              "chto?ee"),
       bencodeElem(
@@ -343,19 +342,19 @@ TEST_CASE("GetPair_test", "[parser][nonmember]") {
   }
 }
 
-// std::optional<BMarkupNode> createBMarkup(string_view);
 TEST_CASE("createBPropView test", "[parser][nonmember]") {
-  auto testVals = GENERATE(
-      string{"i123e"}, string{"8:announce"},
-      string{"6:nestedd6:level1d6:level2i99eee"},
-      string("li123e11:test_stringd5:abobai123e12:shershavchik5:chto?ee"));
-  INFO("Executing createBMarkup");
-  auto &&markResult = createBPropView(testVals);
-  REQUIRE(markResult);
-  INFO("Executing deserialize(BMarkupNode)");
-  auto deserResult = deserialize(markResult->raw);
-  REQUIRE(deserResult);
-  REQUIRE(deserResult->serialize() == markResult->raw);
+  FAIL("DOPISAT");
+  //  auto testVals = GENERATE(
+  //      string{"i123e"}, string{"8:announce"},
+  //      string{"6:nestedd6:level1d6:level2i99eee"},
+  //      string("li123e11:test_stringd5:abobai123e12:shershavchik5:chto?ee"));
+  //  INFO("Executing createBMarkup");
+  //  auto &&markResult = createBPropView(testVals);
+  //  REQUIRE(markResult);
+  //  INFO("Executing deserialize(BMarkupView)");
+  //  auto deserResult = deserialize(markResult->raw);
+  //  REQUIRE(deserResult);
+  //  REQUIRE(deserResult->serialize() == markResult->raw);
 }
 
 TEST_CASE_METHOD(iparserTests, "SearchBDictProp test", "[parser][nonmember]") {
@@ -363,6 +362,26 @@ TEST_CASE_METHOD(iparserTests, "SearchBDictProp test", "[parser][nonmember]") {
   auto rawFile = reader.get_whole_file_as_str();
   REQUIRE(rawFile);
   auto search_param = GENERATE("info", "announce");
-  auto result = SearchBDictProp(rawFile.value(), search_param);
   FAIL("NADO DOPISAT TEST");
+}
+
+TEST_CASE_METHOD(iparserTests, "getBMarkup_test", "[parser][nonmember]") {
+  INFO("Initializing DataReader on " + realTorrentpath2.string());
+  DataReader reader{realTorrentpath};
+  INFO("Reading file as string in a buffer...");
+  auto file = reader.get_whole_file_as_str();
+  REQUIRE(file.has_value());
+  INFO("Executing getBMarkup on file buffer...");
+  auto result_markup = getBMarkup(*file);
+  REQUIRE(result_markup);
+  INFO("Attempting deserialization on properties...");
+  for (const auto &item : *result_markup) {
+    INFO(string{"Start symbol '"} + file.value()[item.first] +
+         string{"' position is "} + to_string(item.first));
+    INFO(string{"End symbol '"} + file.value()[item.second] +
+         string{"' position is "} + to_string(item.second));
+    auto deser_result =
+        deserialize(file->substr(item.first, item.second - item.first + 1));
+    REQUIRE(deser_result);
+  }
 }

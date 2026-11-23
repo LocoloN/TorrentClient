@@ -6,6 +6,7 @@
 #include <fstream>
 #include <iosfwd>
 #include <parser/bencodeparse.hpp>
+#include <stack>
 #include <string>
 
 using namespace std;
@@ -213,44 +214,6 @@ TorrentClient::deserialize(const std::string_view &param) {
     break;
   }
 }
-std::optional<bencodeElem>
-TorrentClient::deserialize(const BMarkupNode &param) {
-  switch (param.type) {
-  case TorrentClient::bencodeKeySymbols::liststart: {
-    const auto &quickRef = get_if<std::vector<BMarkupNode>>(&param.storage);
-    if (!quickRef) {
-      return nullopt;
-    }
-
-    bencodeElem resultList{bencodeList{}};
-    optional<bencodeElem> deserElemVal{};
-    for (const auto &item : *quickRef) {
-      deserElemVal = deserialize(item.raw);
-      if (deserElemVal) {
-        resultList.list()->push_back(deserElemVal.value());
-
-      } else {
-        return nullopt;
-      }
-    }
-    break;
-  }
-  case TorrentClient::bencodeKeySymbols::mapstart: {
-    // TODO: DODELAT
-    return nullopt;
-    break;
-  }
-  case TorrentClient::bencodeKeySymbols::end: {
-    return nullopt;
-    break;
-  }
-  default: {
-    return deserialize(param.raw);
-    break;
-  }
-  }
-  return nullopt;
-}
 
 inline bencodeKeySymbols TorrentClient::getKeyFromChar(char param) {
   switch (param) {
@@ -270,52 +233,66 @@ inline bencodeKeySymbols TorrentClient::getKeyFromChar(char param) {
     if (isdigit(static_cast<unsigned char>(param)))
       return bencodeKeySymbols::stringstart;
   }
-  throw std::runtime_error(string{"getKeyFromChar error: unknown character '"} +
-                           param + "'");
+  return bencodeKeySymbols::invalid;
 }
 
-std::optional<std::vector<uint32_t>>
+std::optional<std::vector<std::pair<uint32_t, uint32_t>>>
 TorrentClient::getBMarkup(std::string_view param) {
-  std::vector<uint32_t> result{};
-  result.reserve(128);
-  uint32_t current_offset{0};
+  using pairType = std::pair<uint32_t, uint32_t>;
+  size_t test_val = param.length();
+  std::vector<pairType> result{};
+  result.reserve(512);
 
-  for (uint32_t i{0}; i < param.length(); i++) {
+  stack<size_t> container_context{};
+  for (size_t i{0}; i < param.length(); i++) {
     switch (getKeyFromChar(param.at(i))) {
     case bencodeKeySymbols::intstart: {
-      result.push_back(i);
-
-      auto pos = memchr(param.data() + i, 'e', param.length() - i);
-      if (!pos) {
+      pairType current_int_markup{};
+      current_int_markup.first = i;
+      auto end_pos = memchr(param.data() + i, 'e', param.length() - i);
+      if (!end_pos) {
         return nullopt;
       }
 
-      i = static_cast<const char *>(pos) - param.data();
+      i = reinterpret_cast<const char *>(end_pos) - param.data();
+      current_int_markup.second = i;
+      result.push_back(current_int_markup);
       break;
     }
     case TorrentClient::bencodeKeySymbols::stringstart: {
-      result.push_back(i);
-
-      auto rawPos = memchr(param.data() + i, ':', param.length() - i);
-      if (!rawPos) {
+      pairType current_string_markup{i, 0};
+      auto delimeter_pos_void_ptr =
+          memchr(param.data() + i, ':', param.length() - i);
+      if (!delimeter_pos_void_ptr) {
         return nullopt;
       }
-      uint32_t pos = static_cast<const char *>(rawPos) - param.data() + 1;
-      auto stringPropLength = getStringPropLength(param.substr(i), pos);
+      uint32_t delimeter_pos =
+          reinterpret_cast<const char *>(delimeter_pos_void_ptr) - param.data();
+      auto stringPropLength =
+          getStringPropLength(param.substr(i), delimeter_pos - i);
       if (!stringPropLength.has_value()) {
         return nullopt;
       }
 
-      i += *stringPropLength;
+      current_string_markup.second = delimeter_pos + stringPropLength.value();
+      result.push_back(current_string_markup);
+      i = delimeter_pos + stringPropLength.value();
       break;
     }
     case TorrentClient::bencodeKeySymbols::end: {
-
+      if (container_context.empty()) {
+        return nullopt;
+      }
+      result[container_context.top()].second = i;
+      container_context.pop();
       break;
     }
     default: {
-      result.push_back(i);
+      result.push_back(pairType{i, 0});
+      container_context.push(result.size() - 1);
       break;
+    }
+    case TorrentClient::bencodeKeySymbols::invalid: {
     }
     }
   }
