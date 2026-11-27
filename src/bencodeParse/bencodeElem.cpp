@@ -174,6 +174,7 @@ template <>
 bencodeKeySymbols getKeyFromType<std::map<std::string, bencodeElem>>() {
   return bencodeKeySymbols::mapstart;
 }
+
 bencodeKeySymbols bencodeElem::getStoredTypeAsKey() const {
   return std::visit(
       [](auto &&arg) -> bencodeKeySymbols {
@@ -266,3 +267,22 @@ std::optional<bencodeDict> bencodeElem::map() const noexcept {
   auto result = get_if<bencodeDict>(data.get());
   return (result) ? make_optional<bencodeDict>(*result) : nullopt;
 }
+
+bencodeKeySymbols BPropertyView::getStoredTypeAsKey() const {
+  return getKeyFromChar(raw.at(0));
+}
+
+BPropertyView
+TorrentClient::createBPropertyView(const string_view raw_str,
+                                   std::pair<uint32_t, uint32_t> markup) {
+  BPropertyView result;
+  result.raw = raw_str.substr(markup.first, markup.second - markup.first);
+  return result;
+}
+std::optional<int64_t> BPropertyView::num() const noexcept {
+  return deserialize_int(raw);
+}
+std::optional<std::string_view> BPropertyView::str() const noexcept {}
+std::optional<std::vector<BPropertyView>> BPropertyView::list() const {}
+std::optional<std::map<std::string_view, BPropertyView>>
+BPropertyView::map() const {}

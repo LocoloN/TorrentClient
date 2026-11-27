@@ -33,7 +33,7 @@ struct streamState {
 
 std::optional<std::pair<std::string, bencodeElem>>
 TorrentClient::get_bencode_pair(std::string_view bencode_line) noexcept {
-  auto first = deserialize_simple(bencode_line);
+  auto first = deserialize(bencode_line);
   if (!first.has_value() ||
       first.value().getStoredTypeAsKey() != bencodeKeySymbols::stringstart) {
     return nullopt;
@@ -75,70 +75,109 @@ TorrentClient::runFileChecks(const DataReader &input) {
   }
   return nullopt;
 }
-optional<bencodeElem>
-TorrentClient::deserialize_simple(const std::string_view &param) {
-  if (param.length() < 2)
+std::optional<int64_t> TorrentClient::deserialize_int(std::string_view str) {
+  if (str[0] != 'i')
+    throw runtime_error("bencode deserialization error, wrong int format");
+
+  auto end_pos_ptr = memchr(str.data(), 'e', str.length());
+  size_t end_pos = reinterpret_cast<const char *>(end_pos_ptr) - str.data();
+  if (end_pos == string::npos)
     return nullopt;
-  size_t current_indent = 1;
-  switch (getKeyFromChar(param[0])) {
-  case bencodeKeySymbols::stringstart: {
-    auto delimeter_ptr = memchr(param.data(), ':', param.length());
-    if (delimeter_ptr == nullptr) {
-      return nullopt;
-    }
-    size_t delimeter_pos =
-        reinterpret_cast<const char *>(delimeter_ptr) - param.data();
-    auto length_of_param_string{getStringPropLength(param, delimeter_pos)};
-    if (!length_of_param_string.has_value() ||
-        *length_of_param_string + 2 > param.length()) {
-      return nullopt;
-    }
-    string buffer{
-        param.substr(delimeter_pos + 1, length_of_param_string.value())};
-    auto countDigits = [](size_t number) -> size_t {
-      if (number == 0)
-        return 1;
-      return floor(log10(number)) + 1;
-    };
-    return make_optional<bencodeElem>(bencodeElem{buffer});
-  }
-  case bencodeKeySymbols::intstart: {
-    if (param[0] != 'i')
-      throw runtime_error("bencode deserialization error, wrong int format");
 
-    auto end_pos_ptr = memchr(param.data(), 'e', param.length());
-    size_t end_pos = reinterpret_cast<const char *>(end_pos_ptr) - param.data();
-    if (end_pos == string::npos)
-      return nullopt;
-
-    auto paramSubstr = param.substr(1, end_pos - 1);
-    if (paramSubstr.size() > 1 && paramSubstr[0] == '0')
-      return nullopt;
-    if (paramSubstr.size() > 1 && paramSubstr[0] == '-' &&
-        paramSubstr[1] == '0')
-      return nullopt;
-
-    optional<int64_t> result{};
-    try {
-      result = stoll(string{paramSubstr}); // i _ _ _ e
-      return bencodeElem{result.value()};
-
-    } catch (exception ex) {
-      return nullopt;
-    }
-  }
-  case bencodeKeySymbols::liststart: {
+  auto paramSubstr = str.substr(1, end_pos - 1);
+  if (paramSubstr.size() > 1 && paramSubstr[0] == '0')
     return nullopt;
-    break;
-  }
-  case bencodeKeySymbols::mapstart: {
+  if (paramSubstr.size() > 1 && paramSubstr[0] == '-' && paramSubstr[1] == '0')
     return nullopt;
-    break;
-  }
-  default:
-    return bencodeElem{};
+
+  optional<int64_t> result{};
+  try {
+    result = stoll(string{paramSubstr}); // i _ _ _ e
+    return result;
+
+  } catch (exception ex) {
+    return nullopt;
   }
 }
+std::optional<std::string>
+TorrentClient::deserialize_str(std::string_view str) {
+  // searching for ':' delimeter symbol
+  auto delimeter_ptr = memchr(str.data(), ':', str.length());
+  if (delimeter_ptr == nullptr) {
+    return nullopt;
+  }
+  size_t delimeter_pos =
+      reinterpret_cast<const char *>(delimeter_ptr) - str.data();
+  auto length_of_param_string{getStringPropLength(str, delimeter_pos)};
+  if (!length_of_param_string.has_value() ||
+      *length_of_param_string + 2 > str.length()) {
+    return nullopt;
+  }
+  string buffer{str.substr(delimeter_pos + 1, length_of_param_string.value())};
+
+  return buffer;
+}
+std::optional<bencodeList>
+TorrentClient::deserialize_list(std::string_view str) {
+  size_t current_indent = 1;
+  if (str[0] != 'l')
+    throw runtime_error("bencode deserialization error, wrong list format");
+  bencodeList result{};
+  optional<bencodeElem> temp;
+
+  while (current_indent < str.length() && str[current_indent] != 'e') {
+    temp = deserialize(str.substr(current_indent));
+    if (!temp.has_value()) {
+      return nullopt;
+    }
+
+    result.push_back(temp.value());
+    current_indent += result.back().calculateStringSize();
+  };
+  return result;
+}
+std::optional<bencodeDict>
+TorrentClient::deserialize_dict(std::string_view str) {
+  size_t current_indent = 1;
+  bencodeDict result{};
+  string key{""};
+
+  do {
+    if (current_indent < str.length()) {
+      if ((getKeyFromChar(str[current_indent]) == bencodeKeySymbols::end)) {
+        return result;
+      }
+      if (getKeyFromChar(str[current_indent]) !=
+          bencodeKeySymbols::stringstart) {
+        return nullopt;
+      }
+    }
+    optional<string> &&key_elem = deserialize_str(str.substr(current_indent));
+    if (!key_elem.has_value()) {
+
+      return nullopt;
+    }
+    pair<string, bencodeElem> my_pair{};
+    {
+      auto len = key_elem.value().length();
+      current_indent += floor(log10(len) + 2) + len;
+    }
+
+    my_pair.first = key_elem.value();
+
+    // value part
+    optional<bencodeElem> &&value_elem =
+        deserialize(str.substr(current_indent));
+    if (!value_elem.has_value()) {
+      return nullopt;
+    }
+    my_pair.second = value_elem.value();
+    current_indent += value_elem.value().calculateStringSize();
+    result.insert(my_pair);
+  } while (getKeyFromChar(str[current_indent]) != bencodeKeySymbols::end);
+  return result;
+}
+
 std::optional<bencodeElem>
 TorrentClient::deserialize(const std::string_view &param) {
   if (param.length() < 2)
@@ -146,73 +185,40 @@ TorrentClient::deserialize(const std::string_view &param) {
 
   switch (getKeyFromChar(param[0])) {
   case bencodeKeySymbols::stringstart: {
-    return deserialize_simple(param);
+    auto result_deser = deserialize_str(param);
+    if (result_deser.has_value()) {
+      return bencodeElem{result_deser.value()};
+    }
+    break;
   }
   case bencodeKeySymbols::intstart: {
-    return deserialize_simple(param);
+    auto result_deser = deserialize_int(param);
+    if (result_deser.has_value()) {
+      return bencodeElem{result_deser.value()};
+    }
+    break;
   }
   case bencodeKeySymbols::liststart: {
-    size_t current_indent = 1;
-    if (param[0] != 'l')
-      throw runtime_error("bencode deserialization error, wrong list format");
-    optional<bencodeElem> result(bencodeList{});
-    auto &ref = get<bencodeList>(*result.value().data); // shortcut
-    optional<bencodeElem> temp;
+    auto result = deserialize_list(param);
 
-    while (current_indent < param.length() && param[current_indent] != 'e') {
-      temp = deserialize(param.substr(current_indent));
-      if (!temp.has_value()) {
-        return nullopt;
-      }
-
-      ref.push_back(temp.value());
-      current_indent += ref.back().calculateStringSize();
-    };
-    return result;
+    if (result.has_value()) {
+      return bencodeElem{result.value()};
+    }
+    break;
   }
 
   case bencodeKeySymbols::mapstart: {
-    size_t current_indent = 1;
-    bencodeElem result(bencodeDict{});
-    auto &ref = get<bencodeDict>(*result.data);
-    string key{""};
-
-    do {
-      if (current_indent < param.length()) {
-        if ((getKeyFromChar(param[current_indent]) == bencodeKeySymbols::end)) {
-          return result;
-        }
-        if (getKeyFromChar(param[current_indent]) !=
-            bencodeKeySymbols::stringstart) {
-          return nullopt;
-        }
-      }
-      optional<bencodeElem> &&key_elem =
-          deserialize(param.substr(current_indent));
-      if (!key_elem.has_value()) {
-
-        return nullopt;
-      }
-      pair<string, bencodeElem> my_pair{};
-      key = get<string>(*key_elem.value().data);
-      current_indent += key_elem.value().calculateStringSize();
-      my_pair.first = key;
-
-      optional<bencodeElem> &&value_elem =
-          deserialize(param.substr(current_indent));
-      if (!value_elem.has_value()) {
-        return nullopt;
-      }
-      my_pair.second = value_elem.value();
-      current_indent += value_elem.value().calculateStringSize();
-      ref.insert(my_pair);
-    } while (getKeyFromChar(param[current_indent]) != bencodeKeySymbols::end);
-    return result;
+    auto result = deserialize_dict(param);
+    if (result.has_value()) {
+      return bencodeElem{result.value()};
+    }
+    break;
   }
   default:
     return nullopt;
     break;
   }
+  return nullopt;
 }
 
 inline bencodeKeySymbols TorrentClient::getKeyFromChar(char param) {

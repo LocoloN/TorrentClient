@@ -257,7 +257,7 @@ TEST_CASE("calculateStringSize test", "[bencodeElem][bencodeElemMember]") {
       57));
 }
 TEST_CASE("Deserialize test", "[bencodeElem][nonmember]") {
-  CHECK_FALSE(deserialize_simple("").has_value());
+  CHECK_FALSE(deserialize("").has_value());
   CHECK(deserialize_test(string{"0:"}, bencodeElem{string{""}}));
   CHECK(deserialize_test(string{"0:asd"}, bencodeElem{string{""}}));
   bencodeElem myelem1{bencodeList{}};
@@ -343,18 +343,21 @@ TEST_CASE("GetPair_test", "[parser][nonmember]") {
 }
 
 TEST_CASE("createBPropView test", "[parser][nonmember]") {
-  FAIL("DOPISAT");
-  //  auto testVals = GENERATE(
-  //      string{"i123e"}, string{"8:announce"},
-  //      string{"6:nestedd6:level1d6:level2i99eee"},
-  //      string("li123e11:test_stringd5:abobai123e12:shershavchik5:chto?ee"));
-  //  INFO("Executing createBMarkup");
-  //  auto &&markResult = createBPropView(testVals);
-  //  REQUIRE(markResult);
-  //  INFO("Executing deserialize(BMarkupView)");
-  //  auto deserResult = deserialize(markResult->raw);
-  //  REQUIRE(deserResult);
-  //  REQUIRE(deserResult->serialize() == markResult->raw);
+  auto testVals = GENERATE(
+      string{"i123e"}, string{"8:announce"},
+      string{"6:nestedd6:level1d6:level2i99eee"},
+      string("li123e11:test_stringd5:abobai123e12:shershavchik5:chto?ee"));
+
+  INFO("Executing createBMarkup");
+  auto markup = getBMarkup(testVals);
+  REQUIRE(markup.has_value());
+  INFO(string{"Markup values are {"} + to_string(markup->at(0).first) + "," +
+       to_string(markup->at(0).second) + "}");
+  auto &&markResult = createBPropertyView(testVals, markup->at(0));
+  INFO("Executing deserialize(BMarkupView)");
+  auto deserResult = deserialize(markResult.raw);
+  REQUIRE(deserResult);
+  REQUIRE(deserResult->serialize() == markResult.raw);
 }
 
 TEST_CASE_METHOD(iparserTests, "SearchBDictProp test", "[parser][nonmember]") {

@@ -47,13 +47,17 @@ inline std::string toString(const bencodeKeySymbols symbolVal) {
 
 struct BPropertyView;
 struct BPropertyView {
-  const bencodeKeySymbols type{bencodeKeySymbols::end};
-  const std::string_view raw;
+  std::string_view raw;
+
+  bencodeKeySymbols getStoredTypeAsKey() const;
+
   std::optional<int64_t> num() const noexcept;
-  std::optional<std::string> str() const noexcept;
+  std::optional<std::string_view> str() const noexcept;
   std::optional<std::vector<BPropertyView>> list() const;
-  std::optional<std::map<std::string, BPropertyView>> dict() const;
+  std::optional<std::map<std::string_view, BPropertyView>> map() const;
 };
+BPropertyView createBPropertyView(const string_view raw_str,
+                                  std::pair<uint32_t, uint32_t> markup);
 
 class bencodeElem {
 private:
@@ -103,12 +107,10 @@ std::string serialize(const int64_t &param);
 /// @param param string that starts with one of bencode types
 /// @return bencodeElem
 std::optional<bencodeElem> deserialize(const std::string_view &param);
-/// @brief used to deserialize simple bencode types - int and string
-/// @param param string starting with simple type
-/// @exception runtime_error on attempt to use this function on bencode
-/// container type - list or dict
-/// @return bencodeElem with int or string type
-std::optional<bencodeElem> deserialize_simple(const std::string_view &param);
+std::optional<int64_t> deserialize_int(std::string_view str);
+std::optional<std::string> deserialize_str(std::string_view str);
+std::optional<bencodeList> deserialize_list(std::string_view str);
+std::optional<bencodeDict> deserialize_dict(std::string_view str);
 
 std::optional<std::pair<std::string, bencodeElem>>
 get_bencode_pair(std::string_view bencode_line) noexcept;
