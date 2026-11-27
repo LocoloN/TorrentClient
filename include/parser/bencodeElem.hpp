@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstring>
 #include <map>
 #include <memory>
 #include <optional>
@@ -125,8 +126,13 @@ get_bencode_pair(std::string_view bencode_line) noexcept;
 inline std::optional<size_t>
 getStringPropLength(const std::string_view &param,
                     size_t delimeter_pos = -1) noexcept {
-  if (delimeter_pos == -1)
-    delimeter_pos = param.find(':');
+  if (delimeter_pos == -1) {
+    auto delimeter_vptr = memchr(param.data(), ':', param.length());
+    delimeter_pos =
+        (delimeter_vptr != nullptr)
+            ? reinterpret_cast<const char *>(delimeter_vptr) - param.data()
+            : std::string::npos;
+  }
   if (delimeter_pos == std::string::npos || param == "" ||
       param[delimeter_pos] != ':') {
     return std::nullopt;
