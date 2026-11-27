@@ -342,7 +342,7 @@ TEST_CASE("GetPair_test", "[parser][nonmember]") {
   }
 }
 
-TEST_CASE("createBPropView test", "[parser][nonmember]") {
+TEST_CASE("crop_by_markup test", "[parser][nonmember]") {
   auto testVals = GENERATE(
       string{"i123e"}, string{"8:announce"},
       string{"6:nestedd6:level1d6:level2i99eee"},
@@ -353,11 +353,11 @@ TEST_CASE("createBPropView test", "[parser][nonmember]") {
   REQUIRE(markup.has_value());
   INFO(string{"Markup values are {"} + to_string(markup->at(0).first) + "," +
        to_string(markup->at(0).second) + "}");
-  auto &&markResult = createBPropertyView(testVals, markup->at(0));
+  auto &&markResult = crop_by_markup(testVals, markup->at(0));
   INFO("Executing deserialize(BMarkupView)");
-  auto deserResult = deserialize(markResult.raw);
+  auto deserResult = deserialize(markResult);
   REQUIRE(deserResult);
-  REQUIRE(deserResult->serialize() == markResult.raw);
+  REQUIRE(deserResult->serialize() == markResult);
 }
 
 TEST_CASE_METHOD(iparserTests, "SearchBDictProp test", "[parser][nonmember]") {

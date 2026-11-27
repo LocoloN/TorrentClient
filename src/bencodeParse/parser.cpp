@@ -177,7 +177,6 @@ TorrentClient::deserialize_dict(std::string_view str) {
   } while (getKeyFromChar(str[current_indent]) != bencodeKeySymbols::end);
   return result;
 }
-
 std::optional<bencodeElem>
 TorrentClient::deserialize(const std::string_view &param) {
   if (param.length() < 2)
@@ -220,7 +219,6 @@ TorrentClient::deserialize(const std::string_view &param) {
   }
   return nullopt;
 }
-
 inline bencodeKeySymbols TorrentClient::getKeyFromChar(char param) {
   switch (param) {
   case 'i':
@@ -241,7 +239,6 @@ inline bencodeKeySymbols TorrentClient::getKeyFromChar(char param) {
   }
   return bencodeKeySymbols::invalid;
 }
-
 std::optional<std::vector<std::pair<uint32_t, uint32_t>>>
 TorrentClient::getBMarkup(std::string_view param) {
   using pairType = std::pair<uint32_t, uint32_t>;

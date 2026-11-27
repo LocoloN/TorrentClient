@@ -12,7 +12,7 @@
 namespace TorrentClient {
 
 class bencodeElem;
-struct bencodeMarkupElem;
+using markupPair = std::pair<uint32_t, uint32_t>;
 using bencodeList = std::vector<bencodeElem>;
 /// @brief keys should be ordered lexicographicaly
 using bencodeDict = std::map<std::string, bencodeElem>;
@@ -46,19 +46,42 @@ inline std::string toString(const bencodeKeySymbols symbolVal) {
   return "";
 }
 
-struct BPropertyView;
-struct BPropertyView {
-  std::string_view raw;
+std::vector<std::string_view>
+slice_to_view_list(std::string_view raw, std::vector<markupPair> markup);
 
-  bencodeKeySymbols getStoredTypeAsKey() const;
+/**
+ * @brief Extracts substring between pair of indexes
+ *
+ * @param raw_str string to extract from
+ * @param markup pair of indexes
+ * @returns substring between two indexes,
+ * symbols at indexes are included in result
+ */
+std::string_view crop_by_markup(const string_view raw_str,
+                                std::pair<uint32_t, uint32_t> markup);
 
-  std::optional<int64_t> num() const noexcept;
-  std::optional<std::string_view> str() const noexcept;
-  std::optional<std::vector<BPropertyView>> list() const;
-  std::optional<std::map<std::string_view, BPropertyView>> map() const;
-};
-BPropertyView createBPropertyView(const string_view raw_str,
-                                  std::pair<uint32_t, uint32_t> markup);
+/**
+ * @brief creates non owning map, constructed on markup
+ *
+ * @param raw_str original string
+ * @param markup substr cropping markup,
+ * first element marks the whole map area, all subsequent elements should be
+ * containted within the range of first and number of subsequent elements should
+ * be a multiple of 2
+ */
+std::optional<std::map<std::string_view, std::string_view>>
+get_b_view_map(std::string_view raw_str, const vector<markupPair> &markup);
+/**
+ * @brief gets you a list of all markup pair elements, in a range of given pair
+ * can be used to extract markup of elements inside some bencode container
+ *
+ * @param vec source vector
+ * @param index of element to check
+ * @returns vector of markup pairs, the one given as parameter is always
+ * included as the first element
+ */
+std::vector<markupPair> get_contained_range(const std::vector<markupPair> &vec,
+                                            size_t index);
 
 class bencodeElem {
 private:

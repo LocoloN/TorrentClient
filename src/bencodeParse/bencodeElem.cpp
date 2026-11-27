@@ -268,21 +268,17 @@ std::optional<bencodeDict> bencodeElem::map() const noexcept {
   return (result) ? make_optional<bencodeDict>(*result) : nullopt;
 }
 
-bencodeKeySymbols BPropertyView::getStoredTypeAsKey() const {
-  return getKeyFromChar(raw.at(0));
-}
-
-BPropertyView
-TorrentClient::createBPropertyView(const string_view raw_str,
-                                   std::pair<uint32_t, uint32_t> markup) {
-  BPropertyView result;
-  result.raw = raw_str.substr(markup.first, markup.second - markup.first);
+std::string_view
+TorrentClient::crop_by_markup(const string_view raw_str,
+                              std::pair<uint32_t, uint32_t> markup) {
+  auto result = raw_str.substr(markup.first, markup.second - markup.first + 1);
   return result;
 }
-std::optional<int64_t> BPropertyView::num() const noexcept {
-  return deserialize_int(raw);
-}
-std::optional<std::string_view> BPropertyView::str() const noexcept {}
-std::optional<std::vector<BPropertyView>> BPropertyView::list() const {}
-std::optional<std::map<std::string_view, BPropertyView>>
-BPropertyView::map() const {}
+
+std::vector<std::string_view>
+TorrentClient::slice_to_view_list(std::string_view raw,
+                                  std::vector<markupPair> markup) {}
+
+std::optional<std::map<std::string_view, std::string_view>>
+TorrentClient::get_b_view_map(std::string_view raw_str,
+                              const vector<markupPair> &markup) {}
