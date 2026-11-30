@@ -401,7 +401,7 @@ TEST_CASE("slice_to_view_list test", "[parser][nonmember]") {
       "l", "i123e", "4:info", "d8:proverkai1234ee", "li123e8:proverkae", "e"};
   // collecting strings in one
   string concatenated{};
-  vector<string_view> expected{test_vals.begin(), test_vals.end()};
+  vector<string_view> expected{test_vals.begin() + 1, test_vals.end() - 1};
   concatenated.reserve(100);
   for (const auto& element : test_vals) {
     concatenated.append(element);
@@ -416,6 +416,17 @@ TEST_CASE("slice_to_view_list test", "[parser][nonmember]") {
 }
 
 TEST_CASE("get_b_view_map test", "[parser][nonmember]") {
+  const auto test_vals = string("d") + string("8:announce7:babaika") +
+                         string("4:infoli1337e7:chepuhae") +
+                         string("4:testi123e") + string("e");
+  string concatenated{};
+
+  FAIL("NOT IMPLEMENTED");
+}
+
+TEST_CASE("get_contaned_range test", "[parser][nonmember]") {
+  //get_contained_range(vector, index);
+  //get_contained_range(vector, pair);
 
   FAIL("NOT IMPLEMENTED");
 }

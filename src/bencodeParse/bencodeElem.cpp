@@ -7,6 +7,9 @@
 using namespace std;
 using namespace TorrentClient;
 
+std::vector<markupPair> TorrentClient::get_contained_range(
+    const std::vector<markupPair>& vec, size_t index) {}
+
 template <typename Map>
 bool compareMaps(Map const& lhs, Map const& rhs) {
   return lhs.size() == rhs.size() &&
@@ -138,11 +141,15 @@ bool bencodeElem::operator==(const bencodeElem& param) const {
     return false;
 
   switch (getStoredTypeAsKey()) {
-    case bencodeKeySymbols::stringstart:
+    case bencodeKeySymbols::stringstart: {
       return *get_if<string>(data.get()) == *get_if<string>(param.data.get());
+      break;
+    }
 
-    case bencodeKeySymbols::intstart:
+    case bencodeKeySymbols::intstart: {
       return *get_if<int64_t>(data.get()) == *get_if<int64_t>(param.data.get());
+      break;
+    }
 
     case bencodeKeySymbols::liststart: {
       auto lhs = get_if<bencodeList>(data.get());
@@ -154,12 +161,15 @@ bool bencodeElem::operator==(const bencodeElem& param) const {
       break;
     }
 
-    case bencodeKeySymbols::mapstart:
+    case bencodeKeySymbols::mapstart: {
       return compareMaps<bencodeDict>(*get_if<bencodeDict>(data.get()),
                                       *get_if<bencodeDict>(param.data.get()));
+      break;
+    }
 
-    default:
+    default: {
       return false;
+    }
   }
 }
 
