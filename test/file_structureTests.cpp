@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 using namespace std;
+
 /*
 using namespace TorrentClient;
 
@@ -29,6 +30,6 @@ public:
 file_structure_tests helper2;
 */
 
-TEST_CASE("check filesystem init","[fileSystem]") {
-    REQUIRE(true);
+TEST_CASE("check filesystem init", "[fileSystem]") {
+  REQUIRE(true);
 }

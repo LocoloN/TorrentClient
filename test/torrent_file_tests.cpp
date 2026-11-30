@@ -1,7 +1,7 @@
-#include "parser/bencodeparse.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <parser/torrent_files/torrent_file.hpp>
+#include "parser/bencodeparse.hpp"
 
 using namespace std;
 using namespace TorrentClient;
@@ -24,9 +24,9 @@ torrentFile initTorrentFileOnPath(filesystem::path _path) {
 }
 
 class torrentFile_tests {
-private:
-protected:
-public:
+ private:
+ protected:
+ public:
   void DFSearchBencode_test() {
     auto file = initTorrentFileOnPath(realTorrentpath);
     auto searchResult = DFSearchBencode(file.data, "announce");
@@ -76,6 +76,7 @@ TEST_CASE("General torrentFile test", "[parser][member][torrentFile]") {
     REQUIRE(searchResult->second != nullptr);
   }
 }
+
 TEST_CASE("Open and read file with torrentFile::find<T>(string)",
           "[parser][member][torrentFile]") {
   auto file = initTorrentFileOnPath(realTorrentpath);
@@ -108,5 +109,6 @@ TEST_CASE("Open and read file with torrentFile::find<T>(string)",
     INFO("searchResult has value behind pointer");
   }
 }
+
 METHOD_AS_TEST_CASE(torrentFile_tests::DFSearchBencode_test,
                     "DFSearchBencode_test", "[parser][member][torrent_file]");

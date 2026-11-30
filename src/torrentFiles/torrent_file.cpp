@@ -22,7 +22,7 @@ bencodeDict torrentFile::buildData(std::filesystem::path path) {
     throw runtime_error("Failed to read file " + path.string());
   }
 
-  const auto &deserFile =
+  const auto& deserFile =
       deserialize(string(filedata->begin(), filedata->end()));
   if (deserFile.has_value() &&
       deserFile->getStoredTypeAsKey() == bencodeKeySymbols::mapstart) {
@@ -36,8 +36,9 @@ torrentFile::torrentFile(std::filesystem::path path) : data(buildData(path)) {
   _file_path = path;
 }
 
-torrentFile::torrentFile(const torrentFile &param)
-    : data(param.data), _file_path(param.file_path()),
+torrentFile::torrentFile(const torrentFile& param)
+    : data(param.data),
+      _file_path(param.file_path()),
       _amountOfUrls(param._amountOfUrls) {}
 
 /**
@@ -47,8 +48,8 @@ torrentFile::torrentFile(const torrentFile &param)
  * "announce"
  * @return pair of string key and pointer to stored value, nullopt if not found
  */
-std::optional<std::pair<std::string, const bencodeElem *>>
-torrentFile::find(const std::string &key) const noexcept {
+std::optional<std::pair<std::string, const bencodeElem*>> torrentFile::find(
+    const std::string& key) const noexcept {
 
   // checks if property has already been searched for
   auto hasShortcut = shortcuts.find(key);
@@ -57,12 +58,12 @@ torrentFile::find(const std::string &key) const noexcept {
   }
 
   // main searching
-  const std::pair<std::string, const bencodeElem *> findResult =
+  const std::pair<std::string, const bencodeElem*> findResult =
       DFSearchBencode(data, key);
   if (!findResult.second) {
     return nullopt;
   }
 
   shortcuts[key] = findResult.second;
-  return pair<string, const bencodeElem *>{key, shortcuts[key]};
+  return pair<string, const bencodeElem*>{key, shortcuts[key]};
 }

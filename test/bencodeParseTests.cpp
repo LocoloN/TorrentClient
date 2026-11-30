@@ -1,4 +1,3 @@
-#include "parser/bencodeparse.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <filesystem>
@@ -7,15 +6,17 @@
 #include <parser/readers/DataReader.hpp>
 #include <string>
 #include <variant>
+#include "parser/bencodeparse.hpp"
 
 using namespace std;
 using namespace TorrentClient;
 
-bencodeElem *fakeSequence;
+bencodeElem* fakeSequence;
 
 class iparserTests {
-public:
+ public:
   unique_ptr<DataReader> testObj;
+
   iparserTests() : testObj(make_unique<DataReader>()) {}
 
   const std::filesystem::path txtpath = "../test/testfiles/testfile.txt";
@@ -28,14 +29,14 @@ public:
   const std::filesystem::path realTorrentpath2 =
       "../test/testfiles/real2.torrent";
 
-  bool fakeTorrentCanBeRead(const std::filesystem::path &torrentPath) {
+  bool fakeTorrentCanBeRead(const std::filesystem::path& torrentPath) {
     testObj->open_file(fakeTorrentpath);
     testObj->is_good();
     return true;
   }
 };
 
-bool serialize_test(const bencodeElem &elem, string comp) {
+bool serialize_test(const bencodeElem& elem, string comp) {
   string result = elem.serialize();
   if (result != comp) {
     FAIL(("Wrong serialisation result, expected " + comp + " got " + result));
@@ -55,12 +56,12 @@ bool calculateStringSize_test(const bencodeElem elem, size_t comp) {
   return true;
 }
 
-bool deserialize_test(const string_view &param,
-                      const optional<bencodeElem> &comp) {
+bool deserialize_test(const string_view& param,
+                      const optional<bencodeElem>& comp) {
   auto opt{deserialize(param)};
   if (!opt.has_value())
     return false;
-  auto &&test_elem{opt.value()};
+  auto&& test_elem{opt.value()};
   INFO(string{"deserialized param is " + opt.value().serialize()});
 
   if (test_elem.getStoredTypeAsKey() != comp->getStoredTypeAsKey()) {
@@ -70,87 +71,88 @@ bool deserialize_test(const string_view &param,
   }
 
   switch (test_elem.getStoredTypeAsKey()) {
-  case bencodeKeySymbols::stringstart: {
-    auto comp_val = get_if<string>(comp->data.get());
-    auto test_val = get_if<string>(test_elem.data.get());
-    INFO(string{"comp_val is \""} + *comp_val + "\"");
-    INFO(string{"test_val is \""} + *test_val + "\"");
-    if (!comp_val) {
-      INFO(string{"Deserialisation error: stringstart comp_val is nullptr"});
-      return false;
-    }
-    if (!test_val) {
-      INFO(string{"Deserialisation error: stringstart test_val is nullptr"});
-      return false;
-    }
-
-    if (test_elem != comp) {
-
-      INFO(string{"wrong deserialization:  expected "} + *comp_val +
-           string{" got "} + *test_val);
-      return false;
-    }
-    return true;
-  }
-  case bencodeKeySymbols::intstart: {
-    auto test_val = get_if<int64_t>(test_elem.data.get());
-    auto comp_val = get_if<int64_t>(comp->data.get());
-
-    if (!test_val)
-      throw runtime_error{
-          string{"Deserialisation error: intstart test_val is nullptr"}};
-    if (!comp_val)
-      throw runtime_error{
-          string{"Deserialisation error: intstart comp_val is nullptr"}};
-
-    if (test_elem != comp)
-      throw runtime_error{string{"wrong deserialization:  expected "} +
-                          to_string(*comp_val) + string{" got "} +
-                          to_string(*test_val)};
-    return true;
-  }
-  case bencodeKeySymbols::liststart: {
-    auto &test_elem_ref = get<bencodeList>(*test_elem.data);
-
-    if (test_elem.getStoredTypeAsKey() != comp->getStoredTypeAsKey()) {
-      FAIL(string{"Error in deserialize_test: deserialized stored type is not "
-                  "the same as in comp: expected "} +
-           toString(comp->getStoredTypeAsKey()) + string{"got"} +
-           toString(test_elem.getStoredTypeAsKey()));
-    }
-
-    if (test_elem != comp) {
-      INFO(string{"wrong deserialization: list"});
-      return false;
-    }
-    size_t i = 0;
-    for (auto &&j : get<bencodeList>(*comp->data)) {
-      if (test_elem_ref[i] != j)
-        FAIL(string{"wrong deserialization: expected "} +
-             to_string(get<int64_t>(*comp->data)) + string{" got "} +
-             to_string(get<int64_t>(*test_elem.data)));
-      i++;
-    }
-    return true;
-  }
-  case bencodeKeySymbols::mapstart: {
-    auto &test_elem_ref = get<bencodeDict>(*test_elem.data);
-    for (const auto &ipair : test_elem_ref) {
-      for (const auto &jpair : get<bencodeDict>(*comp->data)) {
-        if (ipair.first != jpair.first)
-          throw runtime_error{string{"wrong deserialization: expected key "} +
-                              jpair.first + string{" got "} + ipair.first};
-        if (ipair.second != jpair.second)
-          throw runtime_error{string{"wrong deserialization: expected "} +
-                              jpair.second.serialize() + string{" got "} +
-                              ipair.second.serialize()};
+    case bencodeKeySymbols::stringstart: {
+      auto comp_val = get_if<string>(comp->data.get());
+      auto test_val = get_if<string>(test_elem.data.get());
+      INFO(string{"comp_val is \""} + *comp_val + "\"");
+      INFO(string{"test_val is \""} + *test_val + "\"");
+      if (!comp_val) {
+        INFO(string{"Deserialisation error: stringstart comp_val is nullptr"});
+        return false;
       }
+      if (!test_val) {
+        INFO(string{"Deserialisation error: stringstart test_val is nullptr"});
+        return false;
+      }
+
+      if (test_elem != comp) {
+
+        INFO(string{"wrong deserialization:  expected "} + *comp_val +
+             string{" got "} + *test_val);
+        return false;
+      }
+      return true;
     }
-    return true;
-  }
-  default:
-    return false;
-    break;
+    case bencodeKeySymbols::intstart: {
+      auto test_val = get_if<int64_t>(test_elem.data.get());
+      auto comp_val = get_if<int64_t>(comp->data.get());
+
+      if (!test_val)
+        throw runtime_error{
+            string{"Deserialisation error: intstart test_val is nullptr"}};
+      if (!comp_val)
+        throw runtime_error{
+            string{"Deserialisation error: intstart comp_val is nullptr"}};
+
+      if (test_elem != comp)
+        throw runtime_error{string{"wrong deserialization:  expected "} +
+                            to_string(*comp_val) + string{" got "} +
+                            to_string(*test_val)};
+      return true;
+    }
+    case bencodeKeySymbols::liststart: {
+      auto& test_elem_ref = get<bencodeList>(*test_elem.data);
+
+      if (test_elem.getStoredTypeAsKey() != comp->getStoredTypeAsKey()) {
+        FAIL(
+            string{"Error in deserialize_test: deserialized stored type is not "
+                   "the same as in comp: expected "} +
+            toString(comp->getStoredTypeAsKey()) + string{"got"} +
+            toString(test_elem.getStoredTypeAsKey()));
+      }
+
+      if (test_elem != comp) {
+        INFO(string{"wrong deserialization: list"});
+        return false;
+      }
+      size_t i = 0;
+      for (auto&& j : get<bencodeList>(*comp->data)) {
+        if (test_elem_ref[i] != j)
+          FAIL(string{"wrong deserialization: expected "} +
+               to_string(get<int64_t>(*comp->data)) + string{" got "} +
+               to_string(get<int64_t>(*test_elem.data)));
+        i++;
+      }
+      return true;
+    }
+    case bencodeKeySymbols::mapstart: {
+      auto& test_elem_ref = get<bencodeDict>(*test_elem.data);
+      for (const auto& ipair : test_elem_ref) {
+        for (const auto& jpair : get<bencodeDict>(*comp->data)) {
+          if (ipair.first != jpair.first)
+            throw runtime_error{string{"wrong deserialization: expected key "} +
+                                jpair.first + string{" got "} + ipair.first};
+          if (ipair.second != jpair.second)
+            throw runtime_error{string{"wrong deserialization: expected "} +
+                                jpair.second.serialize() + string{" got "} +
+                                ipair.second.serialize()};
+        }
+      }
+      return true;
+    }
+    default:
+      return false;
+      break;
   }
   return true;
 }
@@ -175,6 +177,7 @@ TEST_CASE("Get key from bencodeElem variant", "[parser][nonmember]") {
   REQUIRE((bencodeElem(std::map<std::string, bencodeElem>()))
               .getStoredTypeAsKey() == bencodeKeySymbols::mapstart);
 }
+
 TEST_CASE("Get key from char test", "[parser][nonmember]") {
   REQUIRE(getKeyFromChar('i') == bencodeKeySymbols::intstart);
   REQUIRE(getKeyFromChar('l') == bencodeKeySymbols::liststart);
@@ -191,6 +194,7 @@ TEST_CASE("Get key from char test", "[parser][nonmember]") {
   CHECK(getKeyFromChar('8') == bencodeKeySymbols::stringstart);
   CHECK(getKeyFromChar('9') == bencodeKeySymbols::stringstart);
 }
+
 TEST_CASE_METHOD(iparserTests, "Test files exist", "[nonmember]") {
   INFO("CWD: " + std::filesystem::current_path().string());
   REQUIRE(std::filesystem::exists(this->fakeTorrentpath));
@@ -198,6 +202,7 @@ TEST_CASE_METHOD(iparserTests, "Test files exist", "[nonmember]") {
   REQUIRE(std::filesystem::exists(this->txtpath));
   REQUIRE(std::filesystem::exists(this->wrongFormatpath));
 }
+
 TEST_CASE_METHOD(iparserTests, "GetStringPropLength test", "[parser][member]") {
   CHECK(getStringPropLength(string{"0:"}) == 0);
   CHECK(getStringPropLength(string{"1:a"}) == 1);
@@ -231,6 +236,7 @@ TEST_CASE("Serialize test", "[bencodeElem][bencodeElemMember]") {
                           {string("shershavchik"), bencodeElem("chto?")}})}),
       string("li123e11:test_stringd5:abobai123e12:shershavchik5:chto?ee")));
 }
+
 TEST_CASE("calculateStringSize test", "[bencodeElem][bencodeElemMember]") {
   CHECK(calculateStringSize_test(
       bencodeElem{bencodeDict{{string{"proverka"}, bencodeElem{1234}}}}, 18));
@@ -256,6 +262,7 @@ TEST_CASE("calculateStringSize test", "[bencodeElem][bencodeElemMember]") {
                           {string("shershavchik"), bencodeElem("chto?")}})}),
       57));
 }
+
 TEST_CASE("Deserialize test", "[bencodeElem][nonmember]") {
   CHECK_FALSE(deserialize("").has_value());
   CHECK(deserialize_test(string{"0:"}, bencodeElem{string{""}}));
@@ -319,23 +326,23 @@ TEST_CASE("GetPair_test", "[parser][nonmember]") {
       string{"8:announce"},
   };
 
-  for (const auto &val : true_vals) {
+  for (const auto& val : true_vals) {
     INFO(string{"Current argument is \""} + val + "\"");
     std::optional<std::pair<std::string, bencodeElem>> result;
     try {
       result = get_bencode_pair(val);
-    } catch (const exception &ex) {
+    } catch (const exception& ex) {
       FAIL(ex.what());
     }
     CHECK(result.has_value());
   }
   INFO("true_vals successful");
-  for (const auto &val : false_vals) {
+  for (const auto& val : false_vals) {
     INFO(string{"Current argument is \""} + val + "\"");
     std::optional<std::pair<std::string, bencodeElem>> result;
     try {
       result = get_bencode_pair(val);
-    } catch (const exception &ex) {
+    } catch (const exception& ex) {
       FAIL(ex.what());
     }
     CHECK_FALSE(result.has_value());
@@ -353,8 +360,8 @@ TEST_CASE("crop_by_markup test", "[parser][nonmember]") {
   REQUIRE(markup.has_value());
   INFO(string{"Markup values are {"} + to_string(markup->at(0).first) + "," +
        to_string(markup->at(0).second) + "}");
-  auto &&markResult = crop_by_markup(testVals, markup->at(0));
-  INFO("Executing deserialize(BMarkupView)");
+  auto&& markResult = crop_by_markup(testVals, markup->at(0));
+  INFO("Executing deserialize");
   auto deserResult = deserialize(markResult);
   REQUIRE(deserResult);
   REQUIRE(deserResult->serialize() == markResult);
@@ -378,7 +385,7 @@ TEST_CASE_METHOD(iparserTests, "getBMarkup_test", "[parser][nonmember]") {
   auto result_markup = getBMarkup(*file);
   REQUIRE(result_markup);
   INFO("Attempting deserialization on properties...");
-  for (const auto &item : *result_markup) {
+  for (const auto& item : *result_markup) {
     INFO(string{"Start symbol '"} + file.value()[item.first] +
          string{"' position is "} + to_string(item.first));
     INFO(string{"End symbol '"} + file.value()[item.second] +
@@ -387,4 +394,28 @@ TEST_CASE_METHOD(iparserTests, "getBMarkup_test", "[parser][nonmember]") {
         deserialize(file->substr(item.first, item.second - item.first + 1));
     REQUIRE(deser_result);
   }
+}
+
+TEST_CASE("slice_to_view_list test", "[parser][nonmember]") {
+  vector<string> test_vals{
+      "l", "i123e", "4:info", "d8:proverkai1234ee", "li123e8:proverkae", "e"};
+  // collecting strings in one
+  string concatenated{};
+  vector<string_view> expected{test_vals.begin(), test_vals.end()};
+  concatenated.reserve(100);
+  for (const auto& element : test_vals) {
+    concatenated.append(element);
+  }
+  INFO("Concatenated string is " + concatenated);
+
+  auto markup = getBMarkup(concatenated);
+  REQUIRE(markup.has_value());
+  // slicing concatenated string back
+  auto result_slice = slice_to_view_list(concatenated, markup.value());
+  REQUIRE(result_slice == expected);
+}
+
+TEST_CASE("get_b_view_map test", "[parser][nonmember]") {
+
+  FAIL("NOT IMPLEMENTED");
 }

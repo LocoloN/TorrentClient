@@ -6,7 +6,7 @@ using namespace std;
 using namespace TorrentClient;
 
 class DataReader_tests {
-protected:
+ protected:
   unique_ptr<DataReader> testObj;
 
   const std::filesystem::path txtpath = "../test/testfiles/testfile.txt";
@@ -17,9 +17,10 @@ protected:
   const std::filesystem::path realTorrentpath =
       "../test/testfiles/real.torrent";
 
-public:
+ public:
   DataReader_tests() { testObj = make_unique<DataReader>(); }
-  DataReader_tests(const std::filesystem::path &path) {
+
+  DataReader_tests(const std::filesystem::path& path) {
     testObj = make_unique<DataReader>();
     testObj->open_file(path);
   }

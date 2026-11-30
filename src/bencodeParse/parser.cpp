@@ -1,4 +1,3 @@
-#include "parser/bencodeElem.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -8,19 +7,22 @@
 #include <parser/bencodeparse.hpp>
 #include <stack>
 #include <string>
+#include "parser/bencodeElem.hpp"
 
 using namespace std;
 using namespace TorrentClient;
 
 struct streamState {
-  ifstream &stream;
+  ifstream& stream;
   streampos initialPos;
   ios_base::iostate initialFlag;
   bool canceled{false};
 
-  streamState(ifstream &_input)
-      : stream(_input), initialPos(_input.tellg()),
+  streamState(ifstream& _input)
+      : stream(_input),
+        initialPos(_input.tellg()),
         initialFlag(_input.rdstate()) {}
+
   ~streamState() {
     if (canceled)
       return;
@@ -28,6 +30,7 @@ struct streamState {
     stream.seekg(initialPos);
     stream.setstate(initialFlag);
   }
+
   inline void switch_state() noexcept { canceled = (canceled) ? false : true; }
 };
 
@@ -49,8 +52,8 @@ TorrentClient::get_bencode_pair(std::string_view bencode_line) noexcept {
   return make_pair(std::get<string>(*first.value().data), second.value());
 }
 
-std::optional<std::string>
-TorrentClient::runFileChecks(const DataReader &input) {
+std::optional<std::string> TorrentClient::runFileChecks(
+    const DataReader& input) {
   if (!input.is_open())
     return input.UsedFilePath().u8string() + " file is not open";
 
@@ -75,12 +78,13 @@ TorrentClient::runFileChecks(const DataReader &input) {
   }
   return nullopt;
 }
+
 std::optional<int64_t> TorrentClient::deserialize_int(std::string_view str) {
   if (str[0] != 'i')
     throw runtime_error("bencode deserialization error, wrong int format");
 
   auto end_pos_ptr = memchr(str.data(), 'e', str.length());
-  size_t end_pos = reinterpret_cast<const char *>(end_pos_ptr) - str.data();
+  size_t end_pos = reinterpret_cast<const char*>(end_pos_ptr) - str.data();
   if (end_pos == string::npos)
     return nullopt;
 
@@ -92,22 +96,23 @@ std::optional<int64_t> TorrentClient::deserialize_int(std::string_view str) {
 
   optional<int64_t> result{};
   try {
-    result = stoll(string{paramSubstr}); // i _ _ _ e
+    result = stoll(string{paramSubstr});  // i _ _ _ e
     return result;
 
   } catch (exception ex) {
     return nullopt;
   }
 }
-std::optional<std::string>
-TorrentClient::deserialize_str(std::string_view str) {
+
+std::optional<std::string> TorrentClient::deserialize_str(
+    std::string_view str) {
   // searching for ':' delimeter symbol
   auto delimeter_ptr = memchr(str.data(), ':', str.length());
   if (delimeter_ptr == nullptr) {
     return nullopt;
   }
   size_t delimeter_pos =
-      reinterpret_cast<const char *>(delimeter_ptr) - str.data();
+      reinterpret_cast<const char*>(delimeter_ptr) - str.data();
   auto length_of_param_string{getStringPropLength(str, delimeter_pos)};
   if (!length_of_param_string.has_value() ||
       *length_of_param_string + 2 > str.length()) {
@@ -117,8 +122,9 @@ TorrentClient::deserialize_str(std::string_view str) {
 
   return buffer;
 }
-std::optional<bencodeList>
-TorrentClient::deserialize_list(std::string_view str) {
+
+std::optional<bencodeList> TorrentClient::deserialize_list(
+    std::string_view str) {
   size_t current_indent = 1;
   if (str[0] != 'l')
     throw runtime_error("bencode deserialization error, wrong list format");
@@ -136,8 +142,9 @@ TorrentClient::deserialize_list(std::string_view str) {
   };
   return result;
 }
-std::optional<bencodeDict>
-TorrentClient::deserialize_dict(std::string_view str) {
+
+std::optional<bencodeDict> TorrentClient::deserialize_dict(
+    std::string_view str) {
   size_t current_indent = 1;
   bencodeDict result{};
   string key{""};
@@ -152,7 +159,7 @@ TorrentClient::deserialize_dict(std::string_view str) {
         return nullopt;
       }
     }
-    optional<string> &&key_elem = deserialize_str(str.substr(current_indent));
+    optional<string>&& key_elem = deserialize_str(str.substr(current_indent));
     if (!key_elem.has_value()) {
 
       return nullopt;
@@ -166,7 +173,7 @@ TorrentClient::deserialize_dict(std::string_view str) {
     my_pair.first = key_elem.value();
 
     // value part
-    optional<bencodeElem> &&value_elem =
+    optional<bencodeElem>&& value_elem =
         deserialize(str.substr(current_indent));
     if (!value_elem.has_value()) {
       return nullopt;
@@ -177,68 +184,71 @@ TorrentClient::deserialize_dict(std::string_view str) {
   } while (getKeyFromChar(str[current_indent]) != bencodeKeySymbols::end);
   return result;
 }
-std::optional<bencodeElem>
-TorrentClient::deserialize(const std::string_view &param) {
+
+std::optional<bencodeElem> TorrentClient::deserialize(
+    const std::string_view& param) {
   if (param.length() < 2)
     return nullopt;
 
   switch (getKeyFromChar(param[0])) {
-  case bencodeKeySymbols::stringstart: {
-    auto result_deser = deserialize_str(param);
-    if (result_deser.has_value()) {
-      return bencodeElem{result_deser.value()};
+    case bencodeKeySymbols::stringstart: {
+      auto result_deser = deserialize_str(param);
+      if (result_deser.has_value()) {
+        return bencodeElem{result_deser.value()};
+      }
+      break;
     }
-    break;
-  }
-  case bencodeKeySymbols::intstart: {
-    auto result_deser = deserialize_int(param);
-    if (result_deser.has_value()) {
-      return bencodeElem{result_deser.value()};
+    case bencodeKeySymbols::intstart: {
+      auto result_deser = deserialize_int(param);
+      if (result_deser.has_value()) {
+        return bencodeElem{result_deser.value()};
+      }
+      break;
     }
-    break;
-  }
-  case bencodeKeySymbols::liststart: {
-    auto result = deserialize_list(param);
+    case bencodeKeySymbols::liststart: {
+      auto result = deserialize_list(param);
 
-    if (result.has_value()) {
-      return bencodeElem{result.value()};
+      if (result.has_value()) {
+        return bencodeElem{result.value()};
+      }
+      break;
     }
-    break;
-  }
 
-  case bencodeKeySymbols::mapstart: {
-    auto result = deserialize_dict(param);
-    if (result.has_value()) {
-      return bencodeElem{result.value()};
+    case bencodeKeySymbols::mapstart: {
+      auto result = deserialize_dict(param);
+      if (result.has_value()) {
+        return bencodeElem{result.value()};
+      }
+      break;
     }
-    break;
-  }
-  default:
-    return nullopt;
-    break;
+    default:
+      return nullopt;
+      break;
   }
   return nullopt;
 }
+
 inline bencodeKeySymbols TorrentClient::getKeyFromChar(char param) {
   switch (param) {
-  case 'i':
-    return bencodeKeySymbols::intstart;
-    break;
-  case 'l':
-    return bencodeKeySymbols::liststart;
-    break;
-  case 'd':
-    return bencodeKeySymbols::mapstart;
-    break;
-  case 'e':
-    return bencodeKeySymbols::end;
-    break;
-  default:
-    if (isdigit(static_cast<unsigned char>(param)))
-      return bencodeKeySymbols::stringstart;
+    case 'i':
+      return bencodeKeySymbols::intstart;
+      break;
+    case 'l':
+      return bencodeKeySymbols::liststart;
+      break;
+    case 'd':
+      return bencodeKeySymbols::mapstart;
+      break;
+    case 'e':
+      return bencodeKeySymbols::end;
+      break;
+    default:
+      if (isdigit(static_cast<unsigned char>(param)))
+        return bencodeKeySymbols::stringstart;
   }
   return bencodeKeySymbols::invalid;
 }
+
 std::optional<std::vector<std::pair<uint32_t, uint32_t>>>
 TorrentClient::getBMarkup(std::string_view param) {
   using pairType = std::pair<uint32_t, uint32_t>;
@@ -249,54 +259,55 @@ TorrentClient::getBMarkup(std::string_view param) {
   stack<size_t> container_context{};
   for (size_t i{0}; i < param.length(); i++) {
     switch (getKeyFromChar(param.at(i))) {
-    case bencodeKeySymbols::intstart: {
-      pairType current_int_markup{};
-      current_int_markup.first = i;
-      auto end_pos = memchr(param.data() + i, 'e', param.length() - i);
-      if (!end_pos) {
-        return nullopt;
-      }
+      case bencodeKeySymbols::intstart: {
+        pairType current_int_markup{};
+        current_int_markup.first = i;
+        auto end_pos = memchr(param.data() + i, 'e', param.length() - i);
+        if (!end_pos) {
+          return nullopt;
+        }
 
-      i = reinterpret_cast<const char *>(end_pos) - param.data();
-      current_int_markup.second = i;
-      result.push_back(current_int_markup);
-      break;
-    }
-    case TorrentClient::bencodeKeySymbols::stringstart: {
-      pairType current_string_markup{i, 0};
-      auto delimeter_pos_void_ptr =
-          memchr(param.data() + i, ':', param.length() - i);
-      if (!delimeter_pos_void_ptr) {
-        return nullopt;
+        i = reinterpret_cast<const char*>(end_pos) - param.data();
+        current_int_markup.second = i;
+        result.push_back(current_int_markup);
+        break;
       }
-      uint32_t delimeter_pos =
-          reinterpret_cast<const char *>(delimeter_pos_void_ptr) - param.data();
-      auto stringPropLength =
-          getStringPropLength(param.substr(i), delimeter_pos - i);
-      if (!stringPropLength.has_value()) {
-        return nullopt;
-      }
+      case TorrentClient::bencodeKeySymbols::stringstart: {
+        pairType current_string_markup{i, 0};
+        auto delimeter_pos_void_ptr =
+            memchr(param.data() + i, ':', param.length() - i);
+        if (!delimeter_pos_void_ptr) {
+          return nullopt;
+        }
+        uint32_t delimeter_pos =
+            reinterpret_cast<const char*>(delimeter_pos_void_ptr) -
+            param.data();
+        auto stringPropLength =
+            getStringPropLength(param.substr(i), delimeter_pos - i);
+        if (!stringPropLength.has_value()) {
+          return nullopt;
+        }
 
-      current_string_markup.second = delimeter_pos + stringPropLength.value();
-      result.push_back(current_string_markup);
-      i = delimeter_pos + stringPropLength.value();
-      break;
-    }
-    case TorrentClient::bencodeKeySymbols::end: {
-      if (container_context.empty()) {
-        return nullopt;
+        current_string_markup.second = delimeter_pos + stringPropLength.value();
+        result.push_back(current_string_markup);
+        i = delimeter_pos + stringPropLength.value();
+        break;
       }
-      result[container_context.top()].second = i;
-      container_context.pop();
-      break;
-    }
-    default: {
-      result.push_back(pairType{i, 0});
-      container_context.push(result.size() - 1);
-      break;
-    }
-    case TorrentClient::bencodeKeySymbols::invalid: {
-    }
+      case TorrentClient::bencodeKeySymbols::end: {
+        if (container_context.empty()) {
+          return nullopt;
+        }
+        result[container_context.top()].second = i;
+        container_context.pop();
+        break;
+      }
+      default: {
+        result.push_back(pairType{i, 0});
+        container_context.push(result.size() - 1);
+        break;
+      }
+      case TorrentClient::bencodeKeySymbols::invalid: {
+      }
     }
   }
   return result;

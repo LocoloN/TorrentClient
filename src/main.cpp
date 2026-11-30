@@ -4,7 +4,7 @@
 using namespace std;
 using namespace TorrentClient;
 
-int main(int argc, char *argv[]) {
+int main(int argc, char* argv[]) {
 
   if (argc != 3)
     return 0;
@@ -14,11 +14,11 @@ int main(int argc, char *argv[]) {
     return 1;
   try {
     torrentFile torrent{path};
-    const auto &&searchResult = torrent.find(argv[2]);
+    const auto&& searchResult = torrent.find(argv[2]);
     if (!searchResult)
       return 1;
     cout << searchResult->second->serialize() << "\n";
-  } catch (const exception &ex) {
+  } catch (const exception& ex) {
     cout << &ex.what()['\n'];
   }
   return 0;

@@ -4,9 +4,11 @@
 using namespace std;
 using namespace TorrentClient;
 
-DataReader::DataReader(filesystem::path path) { open_file(path); }
+DataReader::DataReader(filesystem::path path) {
+  open_file(path);
+}
 
-bool DataReader::open_file(const std::filesystem::path &path) noexcept {
+bool DataReader::open_file(const std::filesystem::path& path) noexcept {
   if (!filesystem::exists(path)) {
     input.close();
     input.clear();
@@ -26,8 +28,8 @@ bool DataReader::open_file(const std::filesystem::path &path) noexcept {
   return true;
 }
 
-optional<unsigned char>
-DataReader::operator[](const streampos &index) const noexcept {
+optional<unsigned char> DataReader::operator[](
+    const streampos& index) const noexcept {
   if (!is_good())
     return nullopt;
   if (index < 0)
@@ -44,13 +46,13 @@ DataReader::operator[](const streampos &index) const noexcept {
   return static_cast<unsigned char>(ch);
 }
 
-DataReader &DataReader::operator=(DataReader &&param) noexcept {
+DataReader& DataReader::operator=(DataReader&& param) noexcept {
   input = std::move(param.input);
   used_file_path = param.used_file_path;
   return *this;
 }
 
-std::optional<size_t> DataReader::read_into(char *dest, std::size_t size,
+std::optional<size_t> DataReader::read_into(char* dest, std::size_t size,
                                             streampos offset) const noexcept {
   try {
     input.clear();
@@ -63,13 +65,13 @@ std::optional<size_t> DataReader::read_into(char *dest, std::size_t size,
       return nullopt;
 
     return got;
-  } catch (const exception &ex) {
+  } catch (const exception& ex) {
     return nullopt;
   }
 }
 
-optional<vector<unsigned char>>
-DataReader::get_block(streampos offset, size_t size) const noexcept {
+optional<vector<unsigned char>> DataReader::get_block(
+    streampos offset, size_t size) const noexcept {
   try {
 
     input.clear();
@@ -77,17 +79,18 @@ DataReader::get_block(streampos offset, size_t size) const noexcept {
       return nullopt;
     }
     vector<unsigned char> vec(size);
-    auto got = read_into(reinterpret_cast<char *>(vec.data()), size, offset);
+    auto got = read_into(reinterpret_cast<char*>(vec.data()), size, offset);
     if (!got || got != size) {
       return nullopt;
     }
     return vec;
-  } catch (const exception &ex) {
+  } catch (const exception& ex) {
     return nullopt;
   }
 }
-optional<std::string>
-DataReader::get_block_str(streampos offset, std::size_t size) const noexcept {
+
+optional<std::string> DataReader::get_block_str(
+    streampos offset, std::size_t size) const noexcept {
   input.clear();
   try {
     std::string result_str;
@@ -104,7 +107,7 @@ DataReader::get_block_str(streampos offset, std::size_t size) const noexcept {
 
     return result_str;
 
-  } catch (const exception &ex) {
+  } catch (const exception& ex) {
     return nullopt;
   }
 }
@@ -113,6 +116,7 @@ optional<vector<unsigned char>> DataReader::get_whole_file() const noexcept {
   auto file_size = std::filesystem::file_size(UsedFilePath());
   return get_block(0, file_size);
 }
+
 optional<std::string> DataReader::get_whole_file_as_str() const noexcept {
   auto file_size = std::filesystem::file_size(UsedFilePath());
   return get_block_str(0, file_size);
@@ -124,7 +128,7 @@ void DataReader::close_file() noexcept {
   used_file_path = "";
 }
 
-DataReader::DataReader(DataReader &&param) noexcept
+DataReader::DataReader(DataReader&& param) noexcept
     : input(std::move(param.input)) {
   used_file_path = param.used_file_path;
 }
