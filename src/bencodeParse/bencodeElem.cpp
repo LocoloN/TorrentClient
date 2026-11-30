@@ -1,4 +1,5 @@
 #include "parser/bencodeElem.hpp"
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <type_traits>
@@ -8,7 +9,34 @@ using namespace std;
 using namespace TorrentClient;
 
 std::vector<markupPair> TorrentClient::get_contained_range(
-    const std::vector<markupPair>& vec, size_t index) {}
+    const std::vector<markupPair>& vec, size_t index) {
+  if (0 > index || index > vec.size()) {
+    return vector<markupPair>{};
+  }
+  const markupPair& ref = vec[index];
+
+  //TODO: implement as binary search
+  size_t range{1};
+  for (size_t i{index + 1}; i < vec.size(); i++) {
+    if (vec[i].second <= ref.second) {
+      range++;
+    } else if (vec[i].second < ref.second) {
+      break;
+    }
+  }
+
+  return vector<markupPair>{vec.begin() + index, vec.begin() + index + range};
+}
+
+std::vector<markupPair> TorrentClient::get_contained_range(
+    const std::vector<markupPair>& vec, const markupPair& pair) {
+  auto iter = std::find(vec.begin(), vec.end(), pair);
+  if (iter == vec.end()) {
+    return vector<markupPair>{};
+  }
+  auto index = distance(vec.begin(), iter);
+  return get_contained_range(vec, index);
+}
 
 template <typename Map>
 bool compareMaps(Map const& lhs, Map const& rhs) {

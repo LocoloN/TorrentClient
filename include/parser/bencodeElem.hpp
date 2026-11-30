@@ -76,12 +76,22 @@ std::optional<std::map<std::string_view, std::string_view>> get_b_view_map(
  * @brief gets you a list of all markup pair elements, in a range of given pair
  * can be used to extract markup of elements inside some bencode container
  *
- * @param vec source vector
+ * @param vec sorted by the first pair element, source vector
  * @param index of element to check
- * @returns vector of markup pairs, the one given as parameter is always included as the first element
+ * @returns vector of markup pairs, the one given as parameter is always included as the first element, empty vector on fail
  */
 std::vector<markupPair> get_contained_range(const std::vector<markupPair>& vec,
                                             size_t index);
+/**
+ * @brief gets you a list of all markup pair elements, in a range of given pair
+ * can be used to extract markup of elements inside some bencode container
+ *
+ * @param vec sorted by the first pair element, souce vector
+ * @param pair check inside this element
+ * @returns vector of markup pairs, the one given as parameter is always included as the first element, empty vector on fail
+ */
+std::vector<markupPair> get_contained_range(const std::vector<markupPair>& vec,
+                                            const markupPair& pair);
 
 class bencodeElem {
  private:

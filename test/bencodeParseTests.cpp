@@ -397,6 +397,7 @@ TEST_CASE_METHOD(iparserTests, "getBMarkup_test", "[parser][nonmember]") {
 }
 
 TEST_CASE("slice_to_view_list test", "[parser][nonmember]") {
+  FAIL();
   vector<string> test_vals{
       "l", "i123e", "4:info", "d8:proverkai1234ee", "li123e8:proverkae", "e"};
   // collecting strings in one
@@ -425,8 +426,17 @@ TEST_CASE("get_b_view_map test", "[parser][nonmember]") {
 }
 
 TEST_CASE("get_contaned_range test", "[parser][nonmember]") {
-  //get_contained_range(vector, index);
-  //get_contained_range(vector, pair);
+  vector<markupPair> values{{0, 3},   {1, 2},   {5, 50}, {10, 20},
+                            {15, 17}, {21, 25}, {26, 30}};
 
-  FAIL("NOT IMPLEMENTED");
+  CHECK(get_contained_range(values, {0, 0}).size() == 0);
+  CHECK(get_contained_range(values, {500, 500}).size() == 0);
+  CHECK(get_contained_range(values, 100).size() == 0);
+  {
+    auto temp = get_contained_range(values, {5, 50});
+    auto temp2 = get_contained_range(values, 2);
+    CHECK(equal(temp.begin(), temp.end(), values.begin() + 2));
+    CHECK(equal(temp2.begin(), temp2.end(), values.begin() + 2));
+  }
+  CHECK(get_contained_range(values, {0, 3}).size() == 2);
 }
