@@ -425,18 +425,18 @@ TEST_CASE("get_b_view_map test", "[parser][nonmember]") {
   FAIL("NOT IMPLEMENTED");
 }
 
-TEST_CASE("get_contaned_range test", "[parser][nonmember]") {
+TEST_CASE("find_contained_range test", "[parser][nonmember]") {
   vector<markupPair> values{{0, 3},   {1, 2},   {5, 50}, {10, 20},
                             {15, 17}, {21, 25}, {26, 30}};
 
-  CHECK(get_contained_range(values, {0, 0}).size() == 0);
-  CHECK(get_contained_range(values, {500, 500}).size() == 0);
-  CHECK(get_contained_range(values, 100).size() == 0);
+  CHECK(find_contained_range(values, {0, 0}).size() == 0);
+  CHECK(find_contained_range(values, {500, 500}).size() == 0);
+  CHECK(find_contained_range(values, 100).size() == 0);
   {
-    auto temp = get_contained_range(values, {5, 50});
-    auto temp2 = get_contained_range(values, 2);
+    auto temp = find_contained_range(values, {5, 50});
+    auto temp2 = find_contained_range(values, 2);
     CHECK(equal(temp.begin(), temp.end(), values.begin() + 2));
     CHECK(equal(temp2.begin(), temp2.end(), values.begin() + 2));
   }
-  CHECK(get_contained_range(values, {0, 3}).size() == 2);
+  CHECK(find_contained_range(values, {0, 3}).size() == 2);
 }

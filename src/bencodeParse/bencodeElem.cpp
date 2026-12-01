@@ -8,34 +8,27 @@
 using namespace std;
 using namespace TorrentClient;
 
-std::vector<markupPair> TorrentClient::get_contained_range(
+std::vector<markupPair> TorrentClient::find_contained_range(
     const std::vector<markupPair>& vec, size_t index) {
-  if (0 > index || index > vec.size()) {
+  if (index > vec.size()) {
     return vector<markupPair>{};
   }
   const markupPair& ref = vec[index];
 
-  //TODO: implement as binary search
-  size_t range{1};
-  for (size_t i{index + 1}; i < vec.size(); i++) {
-    if (vec[i].second <= ref.second) {
-      range++;
-    } else if (vec[i].second < ref.second) {
-      break;
-    }
-  }
-
-  return vector<markupPair>{vec.begin() + index, vec.begin() + index + range};
+  auto end = upper_bound(
+      vec.begin() + index + 1, vec.end(), ref.second,
+      [](int val, const markupPair& vec) { return val < vec.second; });
+  return {vec.begin() + index, end};
 }
 
-std::vector<markupPair> TorrentClient::get_contained_range(
+std::vector<markupPair> TorrentClient::find_contained_range(
     const std::vector<markupPair>& vec, const markupPair& pair) {
   auto iter = std::find(vec.begin(), vec.end(), pair);
   if (iter == vec.end()) {
     return vector<markupPair>{};
   }
   auto index = distance(vec.begin(), iter);
-  return get_contained_range(vec, index);
+  return find_contained_range(vec, index);
 }
 
 template <typename Map>
@@ -337,4 +330,4 @@ std::vector<std::string_view> TorrentClient::slice_to_view_list(
 
 std::optional<std::map<std::string_view, std::string_view>>
 TorrentClient::get_b_view_map(std::string_view raw_str,
-                              const vector<markupPair>& markup);
+                              const vector<markupPair>& markup) {}
