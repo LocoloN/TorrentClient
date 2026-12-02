@@ -428,6 +428,9 @@ TEST_CASE("slice_to_b_view_list test", "[parser][nonmember]") {
       REQUIRE(slice_result[0] == item);
     }
   }
+  SECTION("Slicing bencoded map to list") {
+    FAIL("IMPLEMENT THIS PART");
+  }
 }
 
 TEST_CASE("get_b_view_map test", "[parser][nonmember]") {
