@@ -4,6 +4,7 @@
 #include <memory>
 #include <type_traits>
 #include <vector>
+#include "parser/bencodeparse.hpp"
 
 using namespace std;
 using namespace TorrentClient;
@@ -13,6 +14,7 @@ std::vector<markupPair> TorrentClient::find_contained_range(
   if (index > vec.size()) {
     return vector<markupPair>{};
   }
+
   const markupPair& ref = vec[index];
 
   auto end = upper_bound(
@@ -326,7 +328,39 @@ std::string_view TorrentClient::crop_by_markup(
 }
 
 std::vector<std::string_view> TorrentClient::slice_to_view_list(
-    std::string_view raw, std::vector<markupPair> markup) {}
+    std::string_view raw, std::vector<markupPair> markup) {
+  if (raw.size() < 3) {
+    return {};
+  }
+  //Getting markup if default is set
+  if (markup.size() == 0) {
+    auto temp = getBMarkup(raw);
+    if (!temp.has_value()) {
+      return {};
+    }
+    markup = temp.value();
+  }
+
+  vector<string_view> result_vec{};
+  {
+    for (size_t i{1}; i < markup.size(); i++) {
+      auto currentType = getKeyFromChar(raw[markup[i].first]);
+      uint32_t iterations_to_skip{0};
+
+      if (currentType == bencodeKeySymbols::mapstart ||
+          currentType == bencodeKeySymbols::liststart) {
+        auto range_found = find_contained_range(markup, markup[i]);
+        iterations_to_skip += range_found.size() - 1;
+      }
+      auto& first_i_ref = markup[i].first;
+      auto& second_i_ref = markup[i].second;
+      result_vec.push_back(
+          raw.substr(first_i_ref, second_i_ref - first_i_ref + 1));
+      i += iterations_to_skip;
+    }
+  }
+  return result_vec;
+}
 
 std::optional<std::map<std::string_view, std::string_view>>
 TorrentClient::get_b_view_map(std::string_view raw_str,

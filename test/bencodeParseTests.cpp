@@ -397,22 +397,23 @@ TEST_CASE_METHOD(iparserTests, "getBMarkup_test", "[parser][nonmember]") {
 }
 
 TEST_CASE("slice_to_view_list test", "[parser][nonmember]") {
-  FAIL();
   vector<string> test_vals{
       "l", "i123e", "4:info", "d8:proverkai1234ee", "li123e8:proverkae", "e"};
   // collecting strings in one
-  string concatenated{};
-  vector<string_view> expected{test_vals.begin() + 1, test_vals.end() - 1};
-  concatenated.reserve(100);
+  string concatenated_test_vals{};
+  concatenated_test_vals.reserve(100);
   for (const auto& element : test_vals) {
-    concatenated.append(element);
+    concatenated_test_vals.append(element);
   }
-  INFO("Concatenated string is " + concatenated);
+  INFO("Concatenated test vals string is " + concatenated_test_vals);
+  vector<string_view> expected{test_vals.begin() + 1, test_vals.end() - 1};
 
-  auto markup = getBMarkup(concatenated);
+  auto markup = getBMarkup(concatenated_test_vals);
   REQUIRE(markup.has_value());
   // slicing concatenated string back
-  auto result_slice = slice_to_view_list(concatenated, markup.value());
+  auto result_slice =
+      slice_to_view_list(concatenated_test_vals, markup.value());
+
   REQUIRE(result_slice == expected);
 }
 

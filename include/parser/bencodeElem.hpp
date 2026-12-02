@@ -47,8 +47,18 @@ inline std::string toString(const bencodeKeySymbols symbolVal) {
   return "";
 }
 
+/**
+ * @brief cuts string into string_view using markup
+ *
+ * Nested containers are NOT split apart: each nested container
+ * is kept whole (including its start and end markers) as a single
+ * string_view. In other words, only the current nesting level is sliced.
+ *
+ * @param raw string parameter to cut
+ * @param markup cutting is performed based on this markup
+ */
 std::vector<std::string_view> slice_to_view_list(
-    std::string_view raw, std::vector<markupPair> markup);
+    std::string_view raw, std::vector<markupPair> markup = {});
 
 /**
  * @brief Extracts substring between pair of indexes
