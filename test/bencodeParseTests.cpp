@@ -396,25 +396,38 @@ TEST_CASE_METHOD(iparserTests, "getBMarkup_test", "[parser][nonmember]") {
   }
 }
 
-TEST_CASE("slice_to_view_list test", "[parser][nonmember]") {
-  vector<string> test_vals{
-      "l", "i123e", "4:info", "d8:proverkai1234ee", "li123e8:proverkae", "e"};
-  // collecting strings in one
-  string concatenated_test_vals{};
-  concatenated_test_vals.reserve(100);
-  for (const auto& element : test_vals) {
-    concatenated_test_vals.append(element);
+TEST_CASE("slice_to_b_view_list test", "[parser][nonmember]") {
+  SECTION("Bencode list slicing test") {
+
+    vector<string> test_vals{
+        "l", "i123e", "4:info", "d8:proverkai1234ee", "li123e8:proverkae", "e"};
+    // collecting strings in one
+    string concatenated_test_vals{};
+    concatenated_test_vals.reserve(100);
+    for (const auto& element : test_vals) {
+      concatenated_test_vals.append(element);
+    }
+    INFO("Concatenated test vals string is " + concatenated_test_vals);
+    vector<string_view> expected{test_vals.begin() + 1, test_vals.end() - 1};
+
+    auto markup = getBMarkup(concatenated_test_vals);
+    REQUIRE(markup.has_value());
+    // slicing concatenated string back
+    auto result_slice =
+        slice_to_b_view_list(concatenated_test_vals, markup.value());
+
+    REQUIRE(result_slice == expected);
   }
-  INFO("Concatenated test vals string is " + concatenated_test_vals);
-  vector<string_view> expected{test_vals.begin() + 1, test_vals.end() - 1};
-
-  auto markup = getBMarkup(concatenated_test_vals);
-  REQUIRE(markup.has_value());
-  // slicing concatenated string back
-  auto result_slice =
-      slice_to_view_list(concatenated_test_vals, markup.value());
-
-  REQUIRE(result_slice == expected);
+  SECTION("Simple values slicing test") {
+    vector<string> test_vals_simple{"i1234e, 4:info, l8:proverkae"};
+    for (const auto& item : test_vals_simple) {
+      INFO("Test value is " + item);
+      markupPair test_val_markup{0, item.length() - 1};
+      auto slice_result =
+          slice_to_b_view_list(item, vector<markupPair>{test_val_markup});
+      REQUIRE(slice_result[0] == item);
+    }
+  }
 }
 
 TEST_CASE("get_b_view_map test", "[parser][nonmember]") {

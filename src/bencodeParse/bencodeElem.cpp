@@ -327,20 +327,14 @@ std::string_view TorrentClient::crop_by_markup(
   return result;
 }
 
-std::vector<std::string_view> TorrentClient::slice_to_view_list(
-    std::string_view raw, std::vector<markupPair> markup) {
-  if (raw.size() < 3) {
+std::vector<std::string_view> TorrentClient::slice_to_b_view_list(
+    std::string_view raw, const std::vector<markupPair>& markup) {
+  if (raw.size() < 3 || markup.size() == 0) {
     return {};
   }
-  //Getting markup if default is set
-  if (markup.size() == 0) {
-    auto temp = getBMarkup(raw);
-    if (!temp.has_value()) {
-      return {};
-    }
-    markup = temp.value();
+  if (markup.size() == 1) {
+    return vector<string_view>{crop_by_markup(raw, markup[0])};
   }
-
   vector<string_view> result_vec{};
   {
     for (size_t i{1}; i < markup.size(); i++) {
@@ -360,6 +354,15 @@ std::vector<std::string_view> TorrentClient::slice_to_view_list(
     }
   }
   return result_vec;
+}
+
+std::vector<std::string_view> TorrentClient::slice_to_b_view_list(
+    std::string_view raw) {
+  auto temp = getBMarkup(raw);
+  if (!temp.has_value()) {
+    return {};
+  }
+  return slice_to_b_view_list(raw, temp.value());
 }
 
 std::optional<std::map<std::string_view, std::string_view>>
